@@ -23,7 +23,7 @@ google-auth-oauthlib==1.2.0
 # Async Tasks
 celery==5.3.6
 redis==5.0.1
-django-celery-beat==2.5.0
+django-celery-beat==2.6.0
 django-celery-results==2.5.1
 
 # Storage
@@ -35,8 +35,8 @@ minio==7.2.3
 drf-spectacular==0.27.1
 
 # PDF Generation
-reportlab==4.0.8
-xhtml2pdf==0.2.11
+reportlab==4.0.9
+xhtml2pdf==0.2.15
 
 # Utilities
 python-decouple==3.8
