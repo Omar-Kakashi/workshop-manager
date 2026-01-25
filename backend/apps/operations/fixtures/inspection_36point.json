@@ -1,0 +1,502 @@
+[
+  {
+    "model": "operations.inspectiontemplate",
+    "pk": 1,
+    "fields": {
+      "name": "36-Point Health Check",
+      "name_ar": "فحص 36 نقطة صحية",
+      "description": "Quick vehicle health inspection covering essential safety and maintenance points",
+      "template_type": "health_check_36",
+      "is_default": true,
+      "is_active": true
+    }
+  },
+  {
+    "model": "operations.inspectiontemplate",
+    "pk": 2,
+    "fields": {
+      "name": "360-Point Comprehensive Inspection",
+      "name_ar": "فحص شامل 360 نقطة",
+      "description": "Complete bumper-to-bumper vehicle inspection covering all systems and components",
+      "template_type": "comprehensive_360",
+      "is_default": false,
+      "is_active": true
+    }
+  },
+  {
+    "model": "operations.inspectioncategory",
+    "pk": 1,
+    "fields": {
+      "template": 1,
+      "name": "Engine Bay",
+      "name_ar": "حجرة المحرك",
+      "order": 1
+    }
+  },
+  {
+    "model": "operations.inspectioncategory",
+    "pk": 2,
+    "fields": {
+      "template": 1,
+      "name": "Under Vehicle",
+      "name_ar": "أسفل السيارة",
+      "order": 2
+    }
+  },
+  {
+    "model": "operations.inspectioncategory",
+    "pk": 3,
+    "fields": {
+      "template": 1,
+      "name": "Brakes",
+      "name_ar": "الفرامل",
+      "order": 3
+    }
+  },
+  {
+    "model": "operations.inspectioncategory",
+    "pk": 4,
+    "fields": {
+      "template": 1,
+      "name": "Tires & Wheels",
+      "name_ar": "الإطارات والعجلات",
+      "order": 4
+    }
+  },
+  {
+    "model": "operations.inspectioncategory",
+    "pk": 5,
+    "fields": {
+      "template": 1,
+      "name": "Exterior Lights",
+      "name_ar": "الأضواء الخارجية",
+      "order": 5
+    }
+  },
+  {
+    "model": "operations.inspectioncategory",
+    "pk": 6,
+    "fields": {
+      "template": 1,
+      "name": "Interior",
+      "name_ar": "الداخلية",
+      "order": 6
+    }
+  },
+  {
+    "model": "operations.inspectioncategory",
+    "pk": 7,
+    "fields": {
+      "template": 1,
+      "name": "Fluids",
+      "name_ar": "السوائل",
+      "order": 7
+    }
+  },
+  {
+    "model": "operations.inspectioncategory",
+    "pk": 8,
+    "fields": {
+      "template": 1,
+      "name": "Electrical",
+      "name_ar": "الكهرباء",
+      "order": 8
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 1,
+    "fields": {
+      "category": 1,
+      "name": "Engine Oil Level",
+      "name_ar": "مستوى زيت المحرك",
+      "description": "Check engine oil level and condition",
+      "order": 1
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 2,
+    "fields": {
+      "category": 1,
+      "name": "Coolant Level",
+      "name_ar": "مستوى سائل التبريد",
+      "description": "Check coolant reservoir level",
+      "order": 2
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 3,
+    "fields": {
+      "category": 1,
+      "name": "Belt Condition",
+      "name_ar": "حالة السير",
+      "description": "Inspect drive belts for wear and cracks",
+      "order": 3
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 4,
+    "fields": {
+      "category": 1,
+      "name": "Air Filter",
+      "name_ar": "فلتر الهواء",
+      "description": "Check air filter condition",
+      "order": 4
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 5,
+    "fields": {
+      "category": 1,
+      "name": "Battery Condition",
+      "name_ar": "حالة البطارية",
+      "description": "Check battery terminals and condition",
+      "order": 5
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 6,
+    "fields": {
+      "category": 2,
+      "name": "Oil Leaks",
+      "name_ar": "تسريب الزيت",
+      "description": "Check for engine oil leaks",
+      "order": 1
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 7,
+    "fields": {
+      "category": 2,
+      "name": "Transmission Leaks",
+      "name_ar": "تسريب ناقل الحركة",
+      "description": "Check for transmission fluid leaks",
+      "order": 2
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 8,
+    "fields": {
+      "category": 2,
+      "name": "Exhaust System",
+      "name_ar": "نظام العادم",
+      "description": "Inspect exhaust pipes and muffler",
+      "order": 3
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 9,
+    "fields": {
+      "category": 2,
+      "name": "Suspension Components",
+      "name_ar": "مكونات التعليق",
+      "description": "Check shocks, struts, and bushings",
+      "order": 4
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 10,
+    "fields": {
+      "category": 2,
+      "name": "CV Joints/Boots",
+      "name_ar": "مفاصل وأغطية CV",
+      "description": "Inspect CV joints and boots for damage",
+      "order": 5
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 11,
+    "fields": {
+      "category": 2,
+      "name": "Steering Components",
+      "name_ar": "مكونات التوجيه",
+      "description": "Check tie rods and steering linkage",
+      "order": 6
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 12,
+    "fields": {
+      "category": 3,
+      "name": "Front Brake Pads",
+      "name_ar": "تيل الفرامل الأمامية",
+      "description": "Measure front brake pad thickness",
+      "order": 1
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 13,
+    "fields": {
+      "category": 3,
+      "name": "Rear Brake Pads/Shoes",
+      "name_ar": "تيل/أحذية الفرامل الخلفية",
+      "description": "Measure rear brake pad or shoe thickness",
+      "order": 2
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 14,
+    "fields": {
+      "category": 3,
+      "name": "Brake Rotors/Drums",
+      "name_ar": "أقراص/طبول الفرامل",
+      "description": "Check rotor/drum condition and thickness",
+      "order": 3
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 15,
+    "fields": {
+      "category": 3,
+      "name": "Brake Fluid",
+      "name_ar": "سائل الفرامل",
+      "description": "Check brake fluid level and condition",
+      "order": 4
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 16,
+    "fields": {
+      "category": 4,
+      "name": "Tire Tread Depth",
+      "name_ar": "عمق مداس الإطار",
+      "description": "Measure tread depth on all tires",
+      "order": 1
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 17,
+    "fields": {
+      "category": 4,
+      "name": "Tire Pressure",
+      "name_ar": "ضغط الإطارات",
+      "description": "Check and adjust tire pressure",
+      "order": 2
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 18,
+    "fields": {
+      "category": 4,
+      "name": "Tire Condition",
+      "name_ar": "حالة الإطارات",
+      "description": "Check for cracks, bulges, or uneven wear",
+      "order": 3
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 19,
+    "fields": {
+      "category": 4,
+      "name": "Wheel Condition",
+      "name_ar": "حالة العجلات",
+      "description": "Check wheels for damage or corrosion",
+      "order": 4
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 20,
+    "fields": {
+      "category": 5,
+      "name": "Headlights",
+      "name_ar": "المصابيح الأمامية",
+      "description": "Test high and low beam operation",
+      "order": 1
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 21,
+    "fields": {
+      "category": 5,
+      "name": "Tail Lights",
+      "name_ar": "المصابيح الخلفية",
+      "description": "Test tail light operation",
+      "order": 2
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 22,
+    "fields": {
+      "category": 5,
+      "name": "Brake Lights",
+      "name_ar": "أضواء الفرامل",
+      "description": "Test brake light operation",
+      "order": 3
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 23,
+    "fields": {
+      "category": 5,
+      "name": "Turn Signals",
+      "name_ar": "إشارات الانعطاف",
+      "description": "Test all turn signals and hazards",
+      "order": 4
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 24,
+    "fields": {
+      "category": 6,
+      "name": "Windshield Wipers",
+      "name_ar": "مساحات الزجاج",
+      "description": "Check wiper blade condition and operation",
+      "order": 1
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 25,
+    "fields": {
+      "category": 6,
+      "name": "Horn",
+      "name_ar": "البوق",
+      "description": "Test horn operation",
+      "order": 2
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 26,
+    "fields": {
+      "category": 6,
+      "name": "Seat Belts",
+      "name_ar": "أحزمة الأمان",
+      "description": "Check seat belt operation and condition",
+      "order": 3
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 27,
+    "fields": {
+      "category": 6,
+      "name": "Dashboard Warning Lights",
+      "name_ar": "أضواء التحذير",
+      "description": "Check for active warning lights",
+      "order": 4
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 28,
+    "fields": {
+      "category": 6,
+      "name": "A/C Operation",
+      "name_ar": "تشغيل المكيف",
+      "description": "Test A/C cooling performance",
+      "order": 5
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 29,
+    "fields": {
+      "category": 7,
+      "name": "Power Steering Fluid",
+      "name_ar": "سائل التوجيه المعزز",
+      "description": "Check power steering fluid level",
+      "order": 1
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 30,
+    "fields": {
+      "category": 7,
+      "name": "Transmission Fluid",
+      "name_ar": "سائل ناقل الحركة",
+      "description": "Check transmission fluid level and condition",
+      "order": 2
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 31,
+    "fields": {
+      "category": 7,
+      "name": "Windshield Washer Fluid",
+      "name_ar": "سائل غسيل الزجاج",
+      "description": "Check and top up washer fluid",
+      "order": 3
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 32,
+    "fields": {
+      "category": 7,
+      "name": "Differential Fluid",
+      "name_ar": "سائل التفاضلي",
+      "description": "Check differential fluid level",
+      "order": 4
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 33,
+    "fields": {
+      "category": 8,
+      "name": "Battery Terminals",
+      "name_ar": "أطراف البطارية",
+      "description": "Check for corrosion and tight connections",
+      "order": 1
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 34,
+    "fields": {
+      "category": 8,
+      "name": "Alternator Output",
+      "name_ar": "خرج المولد",
+      "description": "Test alternator charging voltage",
+      "order": 2
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 35,
+    "fields": {
+      "category": 8,
+      "name": "Starter Operation",
+      "name_ar": "تشغيل السلف",
+      "description": "Check starter motor operation",
+      "order": 3
+    }
+  },
+  {
+    "model": "operations.inspectionitem",
+    "pk": 36,
+    "fields": {
+      "category": 8,
+      "name": "Fuses",
+      "name_ar": "الفيوزات",
+      "description": "Visual inspection of fuse box",
+      "order": 4
+    }
+  }
+]
