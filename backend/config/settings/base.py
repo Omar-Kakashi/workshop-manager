@@ -144,7 +144,7 @@ AUTH_USER_MODEL = 'users.User'
 SITE_ID = 1
 
 AUTHENTICATION_BACKENDS = [
-    'django.contrib.auth.backends.ModelBackend',
+    'apps.authentication.backends.EmailBackend',
     'allauth.account.auth_backends.AuthenticationBackend',
 ]
 
