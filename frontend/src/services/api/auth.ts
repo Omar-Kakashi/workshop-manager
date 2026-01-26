@@ -4,7 +4,9 @@ import type { LoginResponse, User } from '@/types'
 export const authService = {
   async login(email: string, password: string): Promise<LoginResponse> {
     const response = await api.post('/auth/login/', { email, password })
-    return response.data
+    // Backend returns { success, message, data: { access, refresh, user } }
+    // We need to return the data object directly
+    return response.data.data
   },
 
   async register(data: {
