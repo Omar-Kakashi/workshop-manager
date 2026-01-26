@@ -27,29 +27,29 @@ class ServiceTypeInline(admin.TabularInline):
 
 @admin.register(ServiceCategory)
 class ServiceCategoryAdmin(admin.ModelAdmin):
-    list_display = ['name', 'code', 'color', 'is_active', 'sort_order']
+    list_display = ['name', 'color', 'is_active', 'sequence_order']
     list_filter = ['is_active']
-    search_fields = ['name', 'code']
+    search_fields = ['name']
     inlines = [ServiceTypeInline]
 
 
 @admin.register(ServiceType)
 class ServiceTypeAdmin(admin.ModelAdmin):
-    list_display = ['name', 'category', 'code', 'default_duration_hours', 'flat_rate_price', 'is_active']
-    list_filter = ['category', 'skill_required', 'is_active']
-    search_fields = ['name', 'code']
+    list_display = ['name', 'category', 'default_hours', 'default_rate', 'is_active']
+    list_filter = ['category', 'is_active']
+    search_fields = ['name']
 
 
 @admin.register(BayType)
 class BayTypeAdmin(admin.ModelAdmin):
-    list_display = ['name', 'code', 'color', 'is_active']
+    list_display = ['name', 'color', 'is_active']
     list_filter = ['is_active']
 
 
 @admin.register(Bay)
 class BayAdmin(admin.ModelAdmin):
-    list_display = ['name', 'bay_type', 'current_status', 'is_operational', 'current_job', 'sort_order']
-    list_filter = ['bay_type', 'current_status', 'is_operational']
+    list_display = ['name', 'code', 'bay_type', 'is_active', 'is_available', 'sequence_order']
+    list_filter = ['bay_type', 'is_active', 'is_available']
     search_fields = ['name', 'code']
 
 
@@ -87,61 +87,15 @@ class TimeEntryInline(admin.TabularInline):
 class JobCardAdmin(admin.ModelAdmin):
     list_display = [
         'job_number', 'status', 'priority', 'department',
-        'customer', 'vehicle', 'service_type',
+        'customer', 'vehicle',
         'promised_date', 'created_at'
     ]
-    list_filter = ['status', 'priority', 'department', 'service_type', 'is_warranty_work', 'is_insurance_claim']
+    list_filter = ['status', 'priority', 'department']
     search_fields = ['job_number', 'customer__first_name', 'customer__last_name', 'vehicle__license_plate']
     readonly_fields = ['job_number', 'created_by', 'created_at', 'updated_at']
     autocomplete_fields = ['customer', 'vehicle']
     inlines = [JobServiceLineInline, JobAssignmentInline, BayAssignmentInline, TimeEntryInline, JobStatusHistoryInline]
     date_hierarchy = 'created_at'
-    
-    fieldsets = (
-        ('Job Info', {
-            'fields': ('job_number', 'status', 'priority', 'department', 'service_type')
-        }),
-        ('Customer & Vehicle', {
-            'fields': ('customer', 'vehicle', 'current_mileage_in', 'current_mileage_out', 'fuel_level_in', 'fuel_level_out')
-        }),
-        ('Request & Diagnosis', {
-            'fields': ('customer_request', 'diagnosis', 'internal_notes')
-        }),
-        ('Time Estimates', {
-            'fields': ('estimated_hours', 'actual_hours', 'estimated_completion', 'promised_date', 'actual_completion')
-        }),
-        ('Inspection', {
-            'fields': ('requires_inspection', 'inspection_type', 'inspection_completed'),
-            'classes': ('collapse',),
-        }),
-        ('Road Test', {
-            'fields': ('requires_road_test', 'road_test_completed', 'road_test_notes'),
-            'classes': ('collapse',),
-        }),
-        ('Warranty', {
-            'fields': ('is_warranty_work', 'warranty_reference', 'warranty_notes'),
-            'classes': ('collapse',),
-        }),
-        ('Insurance', {
-            'fields': ('is_insurance_claim', 'insurance_company', 'insurance_claim_number', 'insurance_approved_amount'),
-            'classes': ('collapse',),
-        }),
-        ('Customer Sign-off', {
-            'fields': ('valuables_declaration', 'customer_signature', 'customer_signed_at'),
-            'classes': ('collapse',),
-        }),
-        ('Staff', {
-            'fields': ('reception_by', 'advisor_by', 'assigned_technicians')
-        }),
-        ('Timestamps', {
-            'fields': ('checked_in_at', 'work_started_at', 'work_completed_at', 'delivered_at'),
-            'classes': ('collapse',),
-        }),
-        ('Audit', {
-            'fields': ('created_by', 'created_at', 'updated_at'),
-            'classes': ('collapse',),
-        }),
-    )
 
 
 @admin.register(JobServiceLine)
@@ -180,15 +134,15 @@ class InspectionTemplateAdmin(admin.ModelAdmin):
 
 @admin.register(InspectionCategory)
 class InspectionCategoryAdmin(admin.ModelAdmin):
-    list_display = ['name', 'template', 'sort_order', 'is_active']
-    list_filter = ['template', 'is_active']
+    list_display = ['name', 'template', 'sequence_order']
+    list_filter = ['template']
     inlines = [InspectionItemInline]
 
 
 @admin.register(InspectionItem)
 class InspectionItemAdmin(admin.ModelAdmin):
-    list_display = ['name', 'category', 'code', 'sort_order', 'is_active']
-    list_filter = ['category__template', 'is_active']
+    list_display = ['name', 'category', 'sequence_order']
+    list_filter = ['category__template']
 
 
 class InspectionResultInline(admin.TabularInline):
@@ -220,7 +174,7 @@ class QuoteItemInline(admin.TabularInline):
 class QuoteApprovalLogInline(admin.TabularInline):
     model = QuoteApprovalLog
     extra = 0
-    readonly_fields = ['action', 'action_by', 'action_at']
+    readonly_fields = ['action', 'created_by', 'created_at']
 
 
 @admin.register(Quote)
@@ -265,14 +219,14 @@ class QCItemResultInline(admin.TabularInline):
 @admin.register(QCCheck)
 class QCCheckAdmin(admin.ModelAdmin):
     list_display = ['job', 'status', 'round_number', 'inspector', 'completed_at']
-    list_filter = ['status', 'road_test_required']
+    list_filter = ['status']
     inlines = [QCItemResultInline]
 
 
 @admin.register(DeliveryChecklist)
 class DeliveryChecklistAdmin(admin.ModelAdmin):
     list_display = [
-        'job', 'vehicle_washed', 'keys_returned', 
+        'job', 'car_washed', 'keys_returned', 
         'customer_satisfied', 'completed_by', 'completed_at'
     ]
 
@@ -305,13 +259,13 @@ class TimeEntryAdmin(admin.ModelAdmin):
 
 @admin.register(TimeSlot)
 class TimeSlotAdmin(admin.ModelAdmin):
-    list_display = ['day_of_week', 'start_time', 'end_time', 'slot_duration_minutes', 'max_appointments', 'is_active']
+    list_display = ['day_of_week', 'start_time', 'end_time', 'max_appointments', 'is_active']
     list_filter = ['day_of_week', 'is_active']
 
 
 @admin.register(Appointment)
 class AppointmentAdmin(admin.ModelAdmin):
-    list_display = ['customer', 'vehicle', 'appointment_date', 'appointment_time', 'status', 'service_type']
+    list_display = ['customer', 'vehicle', 'appointment_date', 'preferred_time', 'status', 'service_category']
     list_filter = ['status', 'appointment_date']
     search_fields = ['customer__first_name', 'customer__last_name', 'vehicle__license_plate']
     date_hierarchy = 'appointment_date'

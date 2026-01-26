@@ -7,7 +7,7 @@ Stored in tenant databases.
 import uuid
 from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin, BaseUserManager
-from django.utils import timezone
+from django.utils import timezone as django_tz
 
 
 class UserManager(BaseUserManager):
@@ -83,7 +83,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     whatsapp_notifications = models.BooleanField(default=False)
     
     # Timestamps
-    date_joined = models.DateTimeField(default=timezone.now)
+    date_joined = models.DateTimeField(default=django_tz.now)
     last_login = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
     

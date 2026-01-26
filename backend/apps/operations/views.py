@@ -48,7 +48,7 @@ from .serializers import (
 
 class ServiceCategoryViewSet(viewsets.ModelViewSet):
     """ViewSet for Service Categories."""
-    queryset = ServiceCategory.objects.filter(is_active=True).order_by('sort_order')
+    queryset = ServiceCategory.objects.filter(is_active=True).order_by('sequence_order')
     serializer_class = ServiceCategorySerializer
     permission_classes = [IsAuthenticated]
     search_fields = ['name', 'code']
@@ -56,7 +56,7 @@ class ServiceCategoryViewSet(viewsets.ModelViewSet):
 
 class ServiceTypeViewSet(viewsets.ModelViewSet):
     """ViewSet for Service Types."""
-    queryset = ServiceType.objects.filter(is_active=True).order_by('sort_order')
+    queryset = ServiceType.objects.filter(is_active=True).order_by('sequence_order')
     serializer_class = ServiceTypeSerializer
     permission_classes = [IsAuthenticated]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter]
@@ -77,7 +77,7 @@ class BayTypeViewSet(viewsets.ModelViewSet):
 
 class BayViewSet(viewsets.ModelViewSet):
     """ViewSet for Bay Management."""
-    queryset = Bay.objects.filter(is_active=True).order_by('sort_order')
+    queryset = Bay.objects.filter(is_active=True).order_by('sequence_order')
     serializer_class = BaySerializer
     permission_classes = [IsAuthenticated]
     filter_backends = [DjangoFilterBackend]
@@ -119,7 +119,7 @@ class BayViewSet(viewsets.ModelViewSet):
         except ValueError:
             target_date = timezone.now().date()
         
-        bays = Bay.objects.filter(is_active=True, is_operational=True).order_by('sort_order')
+        bays = Bay.objects.filter(is_active=True, is_operational=True).order_by('sequence_order')
         
         result = []
         for bay in bays:
@@ -1085,7 +1085,7 @@ class GanttDashboardView(APIView):
             target_date = timezone.now().date()
         
         # Get bays with assignments
-        bays = Bay.objects.filter(is_active=True, is_operational=True).order_by('sort_order')
+        bays = Bay.objects.filter(is_active=True, is_operational=True).order_by('sequence_order')
         bays_data = []
         
         for bay in bays:

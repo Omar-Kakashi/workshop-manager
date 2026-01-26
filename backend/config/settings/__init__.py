@@ -1,4 +1,5 @@
 # Settings package
-from .celery import app as celery_app
+# Celery app is imported from config.celery, not settings
+# This ensures Django loads Celery when using settings
 
-__all__ = ('celery_app',)
+__all__ = ()
