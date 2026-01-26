@@ -29,23 +29,9 @@ class LoginView(APIView):
     permission_classes = [AllowAny]
     
     def post(self, request, *args, **kwargs):
-        import logging
-        logger = logging.getLogger(__name__)
-        
-        # Debug logging
-        logger.info(f"=== LOGIN ATTEMPT ===")
-        logger.info(f"Request data: {request.data}")
-        logger.info(f"Request content type: {request.content_type}")
-        
-        print(f"=== LOGIN DEBUG ===")
-        print(f"Request data: {request.data}")
-        print(f"Email: {request.data.get('email')}")
-        print(f"Password provided: {'Yes' if request.data.get('password') else 'No'}")
-        
         serializer = LoginSerializer(data=request.data, context={'request': request})
         
         if not serializer.is_valid():
-            print(f"Serializer errors: {serializer.errors}")
             return Response({
                 'success': False,
                 'error': {
@@ -56,7 +42,6 @@ class LoginView(APIView):
             }, status=status.HTTP_400_BAD_REQUEST)
         
         user = serializer.validated_data['user']
-        print(f"User authenticated: {user.email}")
         
         # Generate tokens
         refresh = RefreshToken.for_user(user)

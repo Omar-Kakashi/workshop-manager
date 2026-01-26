@@ -49,10 +49,6 @@ class LoginSerializer(serializers.Serializer):
         password = attrs.get('password')
         tenant_id = attrs.get('tenant_id')
         
-        print(f"=== LoginSerializer.validate ===")
-        print(f"Email received: {email}")
-        print(f"Password received: {'*' * len(password) if password else 'None'}")
-        
         if email and password:
             # For multi-tenant, we need to determine which tenant
             # This is handled by the TenantMiddleware
@@ -62,19 +58,7 @@ class LoginSerializer(serializers.Serializer):
                 password=password
             )
             
-            print(f"authenticate() returned: {user}")
-            
             if not user:
-                # Try direct lookup for debugging
-                from apps.users.models import User
-                try:
-                    db_user = User.objects.get(email=email)
-                    print(f"User found in DB: {db_user.email}")
-                    print(f"User is_active: {db_user.is_active}")
-                    print(f"Password check: {db_user.check_password(password)}")
-                except User.DoesNotExist:
-                    print(f"User NOT found in DB with email: {email}")
-                
                 raise serializers.ValidationError('Invalid email or password.')
             
             if not user.is_active:
