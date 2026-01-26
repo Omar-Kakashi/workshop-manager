@@ -20,25 +20,52 @@ from .serializers import (
 )
 
 
-class LoginView(TokenObtainPairView):
+class LoginView(APIView):
     """
     User login endpoint.
     Returns JWT access and refresh tokens.
+    Uses email-based authentication.
     """
     permission_classes = [AllowAny]
-    serializer_class = CustomTokenObtainPairSerializer
     
     def post(self, request, *args, **kwargs):
-        response = super().post(request, *args, **kwargs)
+        serializer = LoginSerializer(data=request.data, context={'request': request})
         
-        if response.status_code == 200:
+        if not serializer.is_valid():
             return Response({
-                'success': True,
-                'message': 'Login successful',
-                'data': response.data
-            })
+                'success': False,
+                'error': {
+                    'code': 'VALIDATION_ERROR',
+                    'message': 'Invalid credentials',
+                    'details': serializer.errors
+                }
+            }, status=status.HTTP_400_BAD_REQUEST)
         
-        return response
+        user = serializer.validated_data['user']
+        
+        # Generate tokens
+        refresh = RefreshToken.for_user(user)
+        
+        # Add custom claims
+        refresh['email'] = user.email
+        refresh['role'] = user.role
+        refresh['name'] = user.full_name
+        
+        return Response({
+            'success': True,
+            'message': 'Login successful',
+            'data': {
+                'access': str(refresh.access_token),
+                'refresh': str(refresh),
+                'user': {
+                    'id': str(user.id),
+                    'email': user.email,
+                    'first_name': user.first_name,
+                    'last_name': user.last_name,
+                    'role': user.role,
+                }
+            }
+        })
 
 
 class LogoutView(APIView):
