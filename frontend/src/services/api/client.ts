@@ -11,22 +11,30 @@ export const api = axios.create({
   },
 })
 
-// Request interceptor to add auth token
+// Request interceptor to add auth token and log requests
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = useAuthStore.getState().accessToken
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
+    console.log(`📤 API Request: ${config.method?.toUpperCase()} ${config.url}`, config.data || '')
     return config
   },
-  (error) => Promise.reject(error)
+  (error) => {
+    console.error('📤 Request Error:', error)
+    return Promise.reject(error)
+  }
 )
 
-// Response interceptor for token refresh
+// Response interceptor for token refresh and logging
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    console.log(`📥 API Response: ${response.status} ${response.config.url}`, response.data)
+    return response
+  },
   async (error: AxiosError) => {
+    console.error(`📥 API Error: ${error.response?.status} ${error.config?.url}`, error.response?.data)
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean }
     
     // If 401 and not already retrying, try to refresh token

@@ -25,14 +25,17 @@ export default function LoginPage() {
   } = useForm<LoginFormData>()
 
   const onSubmit = async (data: LoginFormData) => {
+    console.log('🔐 Login attempt:', data.email)
     setIsLoading(true)
     setError(null)
 
     try {
       const response = await authService.login(data.email, data.password)
+      console.log('✅ Login successful:', response.user)
       login(response.user, response.access, response.refresh)
       navigate('/dashboard')
     } catch (err: any) {
+      console.error('❌ Login failed:', err.response?.data || err.message)
       setError(err.response?.data?.detail || t('auth.loginError', 'Invalid credentials'))
     } finally {
       setIsLoading(false)
