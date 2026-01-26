@@ -3,9 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { customerService } from '@/services/api/customers'
-import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
-import { Card } from '@/components/ui/Card'
+import { Button, Input, Card } from '@/components/ui'
 import type { Customer } from '@/types'
 
 type CustomerFormData = Omit<Customer, 'id' | 'customer_number' | 'display_name' | 'created_at' | 'updated_at' | 'total_jobs' | 'total_spent'>

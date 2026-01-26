@@ -4,8 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { customerService } from '@/services/api/customers'
 import { vehicleService } from '@/services/api/vehicles'
-import { Button } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
+import { Button, Card } from '@/components/ui'
 import type { Customer, CustomerNote, Vehicle } from '@/types'
 
 const CustomerDetailPage = () => {
