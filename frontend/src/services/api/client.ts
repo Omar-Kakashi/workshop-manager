@@ -36,7 +36,7 @@ api.interceptors.response.use(
       const refreshToken = useAuthStore.getState().refreshToken
       if (refreshToken) {
         try {
-          const response = await axios.post(`${API_URL}/api/v1/auth/token/refresh/`, {
+          const response = await axios.post(`${API_URL}/api/v1/auth/refresh/`, {
             refresh: refreshToken,
           })
           
