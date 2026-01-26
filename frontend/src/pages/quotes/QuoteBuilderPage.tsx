@@ -10,7 +10,7 @@ import {
   DocumentDuplicateIcon
 } from '@heroicons/react/24/outline'
 import { Button, Card, Input } from '../../components/ui'
-import { operationsApi, customersApi, vehiclesApi } from '../../services/api'
+import { quoteService, jobService, customerService, vehicleService } from '../../services/api'
 import type { Quote, QuoteItem, Customer, Vehicle, JobCard } from '../../types'
 
 type QuoteItemType = 'labor' | 'part' | 'sublet'
@@ -90,13 +90,12 @@ export default function QuoteBuilderPage() {
     setLoading(true)
     try {
       // Load customers
-      const customersRes = await customersApi.getCustomers()
-      setCustomers(customersRes.data.results || customersRes.data)
+      const customersRes = await customerService.list()
+      setCustomers(customersRes.results || [])
 
       // If editing, load quote
       if (id) {
-        const quoteRes = await operationsApi.getQuote(Number(id))
-        const quote = quoteRes.data
+        const quote = await quoteService.get(id)
         setQuoteNumber(quote.quote_number)
         setStatus(quote.status)
         setCustomerId(quote.customer?.id || null)
@@ -127,8 +126,7 @@ export default function QuoteBuilderPage() {
 
       // If creating from job, load job data
       if (jobId && !id) {
-        const jobRes = await operationsApi.getJob(Number(jobId))
-        const job = jobRes.data
+        const job = await jobService.get(jobId)
         setJobCardId(job.id)
         setLinkedJob(job)
         if (job.customer) {
@@ -149,8 +147,8 @@ export default function QuoteBuilderPage() {
 
   async function loadCustomerVehicles(customerId: number) {
     try {
-      const res = await vehiclesApi.getVehicles({ customer: customerId })
-      setVehicles(res.data.results || res.data)
+      const res = await vehicleService.list({ customer: String(customerId) })
+      setVehicles(res.results || [])
     } catch (error) {
       console.error('Failed to load vehicles:', error)
     }
@@ -210,15 +208,15 @@ export default function QuoteBuilderPage() {
         }))
       }
 
-      let quote
+      let savedQuote
       if (isEditing) {
-        quote = await operationsApi.updateQuote(Number(id), quoteData)
+        savedQuote = await quoteService.update(id!, quoteData)
       } else {
-        quote = await operationsApi.createQuote(quoteData)
+        savedQuote = await quoteService.create(quoteData)
       }
 
       if (sendToCustomer) {
-        await operationsApi.sendQuote(quote.data.id)
+        await quoteService.send(String(savedQuote.id), 'email')
       }
 
       navigate('/quotes')
@@ -232,7 +230,7 @@ export default function QuoteBuilderPage() {
   async function handleApprove() {
     if (!id) return
     try {
-      await operationsApi.approveQuote(Number(id))
+      await quoteService.update(id, { status: 'approved' })
       navigate('/quotes')
     } catch (error) {
       console.error('Failed to approve quote:', error)
@@ -243,7 +241,7 @@ export default function QuoteBuilderPage() {
     if (!id) return
     const reason = prompt(t('quotes.rejectReason', 'Rejection reason:'))
     try {
-      await operationsApi.rejectQuote(Number(id), reason || '')
+      await quoteService.update(id, { status: 'rejected', rejection_reason: reason || '' })
       navigate('/quotes')
     } catch (error) {
       console.error('Failed to reject quote:', error)

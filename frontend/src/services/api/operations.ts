@@ -265,6 +265,23 @@ export const inspectionService = {
     return response.data
   },
 
+  update: async (id: string, data: Partial<Inspection>): Promise<Inspection> => {
+    const response = await api.patch(`/operations/inspections/${id}/`, data)
+    return response.data
+  },
+
+  createFull: async (data: {
+    job_card?: number | null
+    template?: number | null
+    inspection_type: 'pre' | 'post' | 'qc'
+    findings?: string
+    recommendations?: string
+    results?: unknown[]
+  }): Promise<Inspection> => {
+    const response = await api.post('/operations/inspections/', data)
+    return response.data
+  },
+
   create: async (jobId: string, templateId: string, inspectionType: 'pre' | 'post' | 'qc'): Promise<Inspection> => {
     const response = await api.post('/operations/inspections/', {
       job: jobId,

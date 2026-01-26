@@ -12,7 +12,7 @@ import {
   PaperAirplaneIcon
 } from '@heroicons/react/24/outline'
 import { Button, Card, Input } from '../../components/ui'
-import { operationsApi } from '../../services/api'
+import { quoteService } from '../../services/api'
 import type { Quote } from '../../types'
 
 const statusColors: Record<string, string> = {
@@ -52,8 +52,8 @@ export default function QuoteListPage() {
     try {
       const params: any = {}
       if (statusFilter) params.status = statusFilter
-      const res = await operationsApi.getQuotes(params)
-      setQuotes(res.data.results || res.data)
+      const res = await quoteService.list(params)
+      setQuotes(res.results || [])
     } catch (error) {
       console.error('Failed to load quotes:', error)
     } finally {

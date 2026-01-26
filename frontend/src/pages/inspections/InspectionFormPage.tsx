@@ -11,7 +11,7 @@ import {
   ArrowPathIcon
 } from '@heroicons/react/24/outline'
 import { Button, Card } from '../../components/ui'
-import { operationsApi } from '../../services/api'
+import { inspectionService, jobService } from '../../services/api'
 
 type InspectionStatus = 'good' | 'fair' | 'poor' | 'na'
 
@@ -70,13 +70,12 @@ export default function InspectionFormPage() {
     setLoading(true)
     try {
       // Load templates
-      const templatesRes = await operationsApi.getInspectionTemplates()
-      setTemplates(templatesRes.data.results || templatesRes.data)
+      const templatesRes = await inspectionService.templates.list()
+      setTemplates(Array.isArray(templatesRes) ? templatesRes : [])
 
       // If editing existing inspection
       if (id) {
-        const inspectionRes = await operationsApi.getInspection(Number(id))
-        const inspection = inspectionRes.data
+        const inspection = await inspectionService.get(id)
         setInspectionType(inspection.inspection_type)
         setFindings(inspection.findings || '')
         setRecommendations(inspection.recommendations || '')
@@ -91,14 +90,14 @@ export default function InspectionFormPage() {
         }
       } else if (templateId) {
         // Load template structure
-        await loadTemplate(Number(templateId))
+        await loadTemplate(templateId)
         setSelectedTemplate(Number(templateId))
       }
 
       // Load job info if provided
       if (jobId && !id) {
-        const jobRes = await operationsApi.getJob(Number(jobId))
-        setJobInfo(jobRes.data)
+        const job = await jobService.get(jobId)
+        setJobInfo(job)
       }
     } catch (error) {
       console.error('Failed to load data:', error)
@@ -107,10 +106,9 @@ export default function InspectionFormPage() {
     }
   }
 
-  async function loadTemplate(templateId: number) {
+  async function loadTemplate(templateId: string) {
     try {
-      const res = await operationsApi.getInspectionTemplate(templateId)
-      const template = res.data
+      const template = await inspectionService.templates.get(templateId)
       
       if (template.categories) {
         const formattedCategories: InspectionCategory[] = template.categories.map((cat: any) => ({
@@ -277,18 +275,18 @@ export default function InspectionFormPage() {
         results
       }
 
-      let inspection
-      if (isEditing) {
-        inspection = await operationsApi.updateInspection(Number(id), inspectionData)
+      let savedInspection
+      if (isEditing && id) {
+        savedInspection = await inspectionService.update(id, inspectionData)
       } else {
-        inspection = await operationsApi.createInspection(inspectionData)
+        savedInspection = await inspectionService.createFull(inspectionData)
       }
 
       // TODO: Upload photos for each result
 
-      if (generateQuote && inspection.data.id) {
+      if (generateQuote && savedInspection.id) {
         // Navigate to quote builder with inspection pre-filled
-        navigate(`/quotes/new?inspection=${inspection.data.id}&job=${jobId || ''}`)
+        navigate(`/quotes/new?inspection=${savedInspection.id}&job=${jobId || ''}`)
       } else {
         navigate(jobId ? `/jobs/${jobId}` : '/inspections')
       }
