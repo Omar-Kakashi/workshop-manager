@@ -6,6 +6,8 @@ export const authService = {
     const response = await api.post('/auth/login/', { email, password })
     // Backend returns { success, message, data: { access, refresh, user } }
     // We need to return the data object directly
+    console.log('🔐 Raw login response:', response.data)
+    console.log('🔐 Extracted data:', response.data.data)
     return response.data.data
   },
 

@@ -15,10 +15,11 @@ export const api = axios.create({
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = useAuthStore.getState().accessToken
+    console.log('🔒 Token check:', token ? `Found (${token.substring(0, 20)}...)` : 'NOT FOUND')
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
-    console.log(`📤 API Request: ${config.method?.toUpperCase()} ${config.url}`, config.data || '')
+    console.log(`📤 API Request: ${config.method?.toUpperCase()} ${config.url}`, { hasAuth: !!config.headers.Authorization })
     return config
   },
   (error) => {
