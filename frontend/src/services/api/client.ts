@@ -3,9 +3,16 @@ import { useAuthStore } from '@/store/authStore'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
+// Ensure we don't double-slash or double-api
+const cleanBaseUrl = (url: string) => {
+  if (url.endsWith('/api/v1')) return url
+  if (url.endsWith('/')) return `${url}api/v1`
+  return `${url}/api/v1`
+}
+
 // Create axios instance
 export const api = axios.create({
-  baseURL: `${API_URL}/api/v1`,
+  baseURL: cleanBaseUrl(API_URL),
   headers: {
     'Content-Type': 'application/json',
   },
@@ -14,12 +21,23 @@ export const api = axios.create({
 // Request interceptor to add auth token and log requests
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
+    // FORCE LOGGING with console.error to ensure visibility
+    console.error('👀 REQUEST INTERCEPTOR STARTED:', config.url)
+    
+    // Check local storage directly first to debug persistence
+    const rawStorage = localStorage.getItem('workshop-auth-storage')
+    console.error('📦 Raw Storage:', rawStorage ? rawStorage.substring(0, 100) + '...' : 'EMPTY')
+
     const token = useAuthStore.getState().accessToken
-    console.log('🔒 Token check:', token ? `Found (${token.substring(0, 20)}...)` : 'NOT FOUND')
+    console.error('🔒 Zustand Token:', token ? `Found (${token.substring(0, 20)}...)` : 'NULL/UNDEFINED')
+    
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
+      console.error('✅ Header Set:', config.headers.Authorization)
+    } else {
+        console.error('❌ NO TOKEN - Sending unauthenticated request')
     }
-    console.log(`📤 API Request: ${config.method?.toUpperCase()} ${config.url}`, { hasAuth: !!config.headers.Authorization })
+    
     return config
   },
   (error) => {

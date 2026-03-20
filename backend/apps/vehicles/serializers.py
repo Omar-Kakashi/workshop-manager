@@ -106,6 +106,7 @@ class VehicleCreateUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Vehicle
         fields = [
+            'id',
             'customer', 'license_plate', 'vin',
             'make', 'model', 'year', 'color',
             'engine_type', 'engine_size', 'transmission', 'fuel_type', 'drive_type',
@@ -115,6 +116,7 @@ class VehicleCreateUpdateSerializer(serializers.ModelSerializer):
             'registration_expiry', 'registration_emirate',
             'notes', 'is_active',
         ]
+        read_only_fields = ['id']
     
     def validate_license_plate(self, value):
         """Validate license plate uniqueness."""

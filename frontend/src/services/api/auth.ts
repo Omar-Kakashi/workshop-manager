@@ -6,9 +6,15 @@ export const authService = {
     const response = await api.post('/auth/login/', { email, password })
     // Backend returns { success, message, data: { access, refresh, user } }
     // We need to return the data object directly
-    console.log('🔐 Raw login response:', response.data)
-    console.log('🔐 Extracted data:', response.data.data)
-    return response.data.data
+    console.error('🔐 Raw login response data:', response.data)
+    
+    if (response.data && response.data.data) {
+        console.error('🔐 Extracted data keys:', Object.keys(response.data.data))
+        return response.data.data
+    }
+    
+    console.error('❌ UNEXPECTED RESPONSE STRUCTURE:', response.data)
+    throw new Error('Invalid login response structure')
   },
 
   async register(data: {

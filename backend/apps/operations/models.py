@@ -5,6 +5,7 @@ Core workshop operations: Job cards, Inspections, Quotes,
 Quality Control, Bay Management, Time Tracking.
 """
 import uuid
+from datetime import datetime
 from decimal import Decimal
 from django.db import models
 from django.conf import settings
@@ -22,6 +23,7 @@ class ServiceCategory(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=100)
     name_ar = models.CharField(max_length=100, blank=True)  # Arabic name
+    code = models.CharField(max_length=50, blank=True)
     description = models.TextField(blank=True)
     
     icon = models.CharField(max_length=50, blank=True)  # Icon name/code
@@ -29,13 +31,14 @@ class ServiceCategory(models.Model):
     
     is_active = models.BooleanField(default=True)
     sequence_order = models.PositiveIntegerField(default=0)
+    sort_order = models.PositiveIntegerField(default=0)
     
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     
     class Meta:
         db_table = 'operations_service_category'
-        ordering = ['sequence_order', 'name']
+        ordering = ['sort_order', 'name']
         verbose_name_plural = 'Service Categories'
     
     def __str__(self):
@@ -60,9 +63,13 @@ class ServiceType(models.Model):
     
     name = models.CharField(max_length=200)
     name_ar = models.CharField(max_length=200, blank=True)
+    code = models.CharField(max_length=50, blank=True)
     description = models.TextField(blank=True)
     
     # Default pricing
+    default_duration_hours = models.DecimalField(max_digits=5, decimal_places=2, default=1.0)
+    flat_rate_price = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    hourly_rate = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     default_hours = models.DecimalField(max_digits=5, decimal_places=2, default=1.0)
     default_rate_type = models.CharField(
         max_length=10,
@@ -73,16 +80,19 @@ class ServiceType(models.Model):
     
     # Requirements
     requires_inspection = models.BooleanField(default=True)
+    requires_road_test = models.BooleanField(default=False)
+    skill_required = models.CharField(max_length=100, blank=True)
     
     is_active = models.BooleanField(default=True)
     sequence_order = models.PositiveIntegerField(default=0)
+    sort_order = models.PositiveIntegerField(default=0)
     
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     
     class Meta:
         db_table = 'operations_service_type'
-        ordering = ['category', 'sequence_order', 'name']
+        ordering = ['category', 'sort_order', 'name']
     
     def __str__(self):
         return f"{self.category.name} - {self.name}"
@@ -99,6 +109,7 @@ class BayType(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=100)
     name_ar = models.CharField(max_length=100, blank=True)
+    code = models.CharField(max_length=50, blank=True)
     description = models.TextField(blank=True)
     
     icon = models.CharField(max_length=50, blank=True)
@@ -124,6 +135,12 @@ class Bay(models.Model):
     """
     Physical workshop bays/lifts.
     """
+    STATUS_CHOICES = [
+        ('available', 'Available'),
+        ('occupied', 'Occupied'),
+        ('reserved', 'Reserved'),
+        ('maintenance', 'Maintenance'),
+    ]
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=100)
     code = models.CharField(max_length=20, unique=True)  # e.g., "L1", "PB1"
@@ -135,7 +152,9 @@ class Bay(models.Model):
     )
     
     # Location within workshop
+    description = models.TextField(blank=True)
     location = models.CharField(max_length=200, blank=True)
+    capacity = models.PositiveIntegerField(default=1)
     
     # Additional capabilities beyond bay type
     additional_capabilities = models.JSONField(default=list)
@@ -146,16 +165,26 @@ class Bay(models.Model):
     out_of_service = models.BooleanField(default=False)
     out_of_service_reason = models.TextField(blank=True)
     out_of_service_until = models.DateTimeField(null=True, blank=True)
+    current_status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='available')
+    current_job = models.ForeignKey(
+        'JobCard',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='current_bay_jobs'
+    )
     
     # Display
     sequence_order = models.PositiveIntegerField(default=0)
+    sort_order = models.PositiveIntegerField(default=0)
+    hourly_rate = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     
     class Meta:
         db_table = 'operations_bay'
-        ordering = ['sequence_order', 'code']
+        ordering = ['sort_order', 'code']
     
     def __str__(self):
         return f"{self.name} ({self.code})"
@@ -164,6 +193,11 @@ class Bay(models.Model):
     def capabilities(self):
         """Combined capabilities from bay type and additional."""
         return list(set(self.bay_type.capabilities + self.additional_capabilities))
+    
+    @property
+    def is_operational(self):
+        """Check if bay is operational (not out of service)."""
+        return not self.out_of_service
     
     def get_current_job(self):
         """Get the job currently in this bay."""
@@ -248,16 +282,26 @@ class JobCard(models.Model):
         blank=True,
         related_name='jobs'
     )
+    service_type = models.ForeignKey(
+        ServiceType,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='jobs'
+    )
     
     # Customer Input
     customer_complaint = models.TextField(blank=True, help_text="Customer's description of the issue")
     customer_request = models.TextField(blank=True, help_text="What customer wants done")
     
     # Technician Assessment
+    diagnosis = models.TextField(blank=True)
     technician_diagnosis = models.TextField(blank=True)
     technician_recommendations = models.TextField(blank=True)
     
     # Vehicle State at Check-in
+    current_mileage_in = models.PositiveIntegerField(null=True, blank=True)
+    current_mileage_out = models.PositiveIntegerField(null=True, blank=True)
     mileage_in = models.PositiveIntegerField(null=True, blank=True)
     mileage_out = models.PositiveIntegerField(null=True, blank=True)
     fuel_level_in = models.CharField(max_length=20, choices=FUEL_LEVEL_CHOICES, blank=True)
@@ -286,10 +330,28 @@ class JobCard(models.Model):
     )
     
     # Options
+    requires_inspection = models.BooleanField(default=True)
+    inspection_type = models.CharField(
+        max_length=30,
+        choices=[
+            ('quick_36', '36-Point Quick Check'),
+            ('comprehensive_360', '360-Point Comprehensive'),
+            ('custom', 'Custom')
+        ],
+        default='quick_36'
+    )
+    inspection_completed = models.BooleanField(default=False)
     skip_inspection = models.BooleanField(default=False)
     requires_road_test = models.BooleanField(default=False)
+    road_test_completed = models.BooleanField(default=False)
+    road_test_notes = models.TextField(blank=True)
     is_warranty_job = models.BooleanField(default=False)
+    is_warranty_work = models.BooleanField(default=False)
+    warranty_reference = models.CharField(max_length=100, blank=True)
+    warranty_notes = models.TextField(blank=True)
     is_insurance_job = models.BooleanField(default=False)
+    is_insurance_claim = models.BooleanField(default=False)
+    insurance_company = models.CharField(max_length=200, blank=True)
     
     # Insurance Details
     insurance_claim_number = models.CharField(max_length=100, blank=True)
@@ -332,12 +394,24 @@ class JobCard(models.Model):
     internal_notes = models.TextField(blank=True)
     
     # Staff Assignments
+    assigned_technicians = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        blank=True,
+        related_name='assigned_jobs'
+    )
     reception_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
         related_name='received_jobs'
+    )
+    advisor_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='advisor_jobs'
     )
     advisor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -348,6 +422,9 @@ class JobCard(models.Model):
     )
     
     # Audit
+    checked_in_at = models.DateTimeField(null=True, blank=True)
+    work_started_at = models.DateTimeField(null=True, blank=True)
+    work_completed_at = models.DateTimeField(null=True, blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -516,6 +593,7 @@ class JobStatusHistory(models.Model):
         on_delete=models.SET_NULL,
         null=True
     )
+    reason = models.TextField(blank=True)
     notes = models.TextField(blank=True)
     
     changed_at = models.DateTimeField(auto_now_add=True)
@@ -545,6 +623,7 @@ class InspectionTemplate(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=200)
     name_ar = models.CharField(max_length=200, blank=True)
+    code = models.CharField(max_length=50, blank=True)
     description = models.TextField(blank=True)
     
     template_type = models.CharField(
@@ -585,12 +664,17 @@ class InspectionCategory(models.Model):
     
     name = models.CharField(max_length=200)
     name_ar = models.CharField(max_length=200, blank=True)
+    code = models.CharField(max_length=50, blank=True)
+    description = models.TextField(blank=True)
+    icon = models.CharField(max_length=50, blank=True)
     
     sequence_order = models.PositiveIntegerField(default=0)
+    sort_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
     
     class Meta:
         db_table = 'operations_inspection_category'
-        ordering = ['sequence_order']
+        ordering = ['sort_order']
     
     def __str__(self):
         return f"{self.template.name} - {self.name}"
@@ -616,6 +700,7 @@ class InspectionItem(models.Model):
     
     name = models.CharField(max_length=200)
     name_ar = models.CharField(max_length=200, blank=True)
+    code = models.CharField(max_length=50, blank=True)
     description = models.TextField(blank=True)
     
     item_type = models.CharField(
@@ -626,6 +711,8 @@ class InspectionItem(models.Model):
     
     is_required = models.BooleanField(default=True)
     sequence_order = models.PositiveIntegerField(default=0)
+    sort_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
     
     # For measurements
     unit = models.CharField(max_length=20, blank=True)  # e.g., "mm", "%"
@@ -634,7 +721,7 @@ class InspectionItem(models.Model):
     
     class Meta:
         db_table = 'operations_inspection_item'
-        ordering = ['category__sequence_order', 'sequence_order']
+        ordering = ['category__sequence_order', 'sort_order']
     
     def __str__(self):
         return f"{self.category.name} - {self.name}"
@@ -683,6 +770,10 @@ class Inspection(models.Model):
     )
     
     notes = models.TextField(blank=True)
+    findings_summary = models.TextField(blank=True)
+    recommendations = models.TextField(blank=True)
+    customer_informed = models.BooleanField(default=False)
+    customer_informed_at = models.DateTimeField(null=True, blank=True)
     
     # Summary counts
     items_ok = models.PositiveIntegerField(default=0)
@@ -734,7 +825,13 @@ class InspectionResult(models.Model):
     )
     
     result = models.CharField(max_length=10, choices=RESULT_CHOICES, default='ok')
+    status = models.CharField(max_length=10, choices=RESULT_CHOICES, default='ok')
     notes = models.TextField(blank=True)
+    requires_attention = models.BooleanField(default=False)
+    estimated_repair_cost = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    priority = models.CharField(max_length=10, choices=[('low', 'Low'), ('medium', 'Medium'), ('high', 'High'), ('urgent', 'Urgent')], default='medium')
+    added_to_quote = models.BooleanField(default=False)
+    marked_at = models.DateTimeField(null=True, blank=True)
     
     # For measurements
     measured_value = models.DecimalField(
@@ -770,6 +867,12 @@ class InspectionPhoto(models.Model):
         Inspection,
         on_delete=models.CASCADE,
         related_name='photos'
+    )
+    result = models.ForeignKey(
+        InspectionResult,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True
     )
     item = models.ForeignKey(
         InspectionItem,
@@ -852,6 +955,7 @@ class Quote(models.Model):
     
     # Customer Approval
     approval_token = models.UUIDField(default=uuid.uuid4, editable=False)
+    approval_token_expires = models.DateTimeField(null=True, blank=True)
     sent_at = models.DateTimeField(null=True, blank=True)
     viewed_at = models.DateTimeField(null=True, blank=True)
     approved_at = models.DateTimeField(null=True, blank=True)
@@ -969,7 +1073,10 @@ class QuoteItem(models.Model):
     
     # Link to part if part (will be from inventory in Phase 3)
     part_id = models.UUIDField(null=True, blank=True)
+    part_name = models.CharField(max_length=200, blank=True)
     part_number = models.CharField(max_length=100, blank=True)
+    unit = models.CharField(max_length=50, blank=True)
+    unit_cost = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     
     description = models.TextField()
     
@@ -977,6 +1084,8 @@ class QuoteItem(models.Model):
     quantity = models.DecimalField(max_digits=10, decimal_places=2, default=1)
     unit_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    discount_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    discount_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     
     # Cost for margin tracking
     cost_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
@@ -986,6 +1095,13 @@ class QuoteItem(models.Model):
     
     # Origin
     is_from_inspection = models.BooleanField(default=False)
+    inspection_result = models.ForeignKey(
+        'InspectionResult',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='quote_items'
+    )
     
     # Notes
     technician_notes = models.TextField(blank=True)
@@ -1006,6 +1122,13 @@ class QuoteItem(models.Model):
     def save(self, *args, **kwargs):
         self.total = self.quantity * self.unit_price
         super().save(*args, **kwargs)
+
+    def get_line_total(self):
+        """Calculate line total after discount."""
+        total = self.quantity * self.unit_price
+        if self.discount_percent:
+            self.discount_amount = total * (self.discount_percent / 100)
+        return total - (self.discount_amount or 0)
     
     @property
     def margin(self):
@@ -1037,11 +1160,20 @@ class QuoteApprovalLog(models.Model):
     
     action = models.CharField(max_length=20, choices=ACTION_CHOICES)
     items_approved = models.JSONField(default=list)  # List of approved item IDs
+    items_rejected = models.JSONField(default=list)
     
     ip_address = models.GenericIPAddressField(null=True, blank=True)
     user_agent = models.TextField(blank=True)
     
     notes = models.TextField(blank=True)
+    action_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='quote_actions'
+    )
+    action_at = models.DateTimeField(null=True, blank=True)
     
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -1288,12 +1420,15 @@ class QCItem(models.Model):
     name = models.CharField(max_length=200)
     name_ar = models.CharField(max_length=200, blank=True)
     description = models.TextField(blank=True)
+    is_critical = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
     
     sequence_order = models.PositiveIntegerField(default=0)
     
     class Meta:
         db_table = 'operations_qc_item'
-        ordering = ['sequence_order']
+        ordering = ['sort_order']
     
     def __str__(self):
         return f"{self.category} - {self.name}"
@@ -1333,9 +1468,12 @@ class QCCheck(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     
     # Road test
+    road_test_required = models.BooleanField(default=False)
+    road_test_completed = models.BooleanField(default=False)
     road_test_done = models.BooleanField(default=False)
     road_test_mileage = models.PositiveIntegerField(null=True, blank=True)
     road_test_notes = models.TextField(blank=True)
+    overall_notes = models.TextField(blank=True)
     
     # Failure
     failure_reason = models.TextField(blank=True)
@@ -1377,8 +1515,14 @@ class QCItemResult(models.Model):
     )
     
     result = models.CharField(max_length=10, choices=RESULT_CHOICES, default='pass')
+    status = models.CharField(
+        max_length=10,
+        choices=[('pending', 'Pending'), ('pass', 'Pass'), ('fail', 'Fail'), ('na', 'Not Applicable')],
+        default='pending'
+    )
     notes = models.TextField(blank=True)
     photo_url = models.URLField(blank=True)
+    checked_at = models.DateTimeField(null=True, blank=True)
     
     created_at = models.DateTimeField(auto_now_add=True)
     
@@ -1409,6 +1553,12 @@ class DeliveryChecklist(models.Model):
     customer_belongings_checked = models.BooleanField(default=False)
     tools_removed = models.BooleanField(default=False)
     protective_covers_removed = models.BooleanField(default=False)
+    vehicle_washed = models.BooleanField(default=False)
+    documents_returned = models.BooleanField(default=False)
+    valuables_returned = models.BooleanField(default=False)
+    customer_walkthrough = models.BooleanField(default=False)
+    photos_taken = models.BooleanField(default=False)
+    completion_notes = models.TextField(blank=True)
     
     # Final state
     final_mileage = models.PositiveIntegerField(null=True, blank=True)
@@ -1466,6 +1616,7 @@ class TimeSlot(models.Model):
     )
     start_time = models.TimeField()
     end_time = models.TimeField()
+    slot_duration_minutes = models.PositiveIntegerField(default=0)
     
     max_appointments = models.PositiveIntegerField(default=1)
     
@@ -1479,6 +1630,12 @@ class TimeSlot(models.Model):
     def __str__(self):
         day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][self.day_of_week]
         return f"{day} {self.start_time.strftime('%H:%M')} - {self.end_time.strftime('%H:%M')}"
+
+    def save(self, *args, **kwargs):
+        if self.start_time and self.end_time:
+            delta = datetime.combine(timezone.now().date(), self.end_time) - datetime.combine(timezone.now().date(), self.start_time)
+            self.slot_duration_minutes = max(int(delta.total_seconds() / 60), 0)
+        super().save(*args, **kwargs)
 
 
 class Appointment(models.Model):
@@ -1515,9 +1672,17 @@ class Appointment(models.Model):
         null=True,
         blank=True
     )
+    service_type = models.ForeignKey(
+        ServiceType,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True
+    )
+    description = models.TextField(blank=True)
     
     # Scheduling
     appointment_date = models.DateField()
+    appointment_time = models.TimeField(null=True, blank=True)
     time_slot = models.ForeignKey(
         TimeSlot,
         on_delete=models.SET_NULL,
@@ -1534,12 +1699,14 @@ class Appointment(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='scheduled')
     
     # Customer notes
+    notes = models.TextField(blank=True)
     customer_notes = models.TextField(blank=True)
     internal_notes = models.TextField(blank=True)
     
     # Reminders
     reminder_sent = models.BooleanField(default=False)
     reminder_sent_at = models.DateTimeField(null=True, blank=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
     
     # Linked job (created when customer arrives)
     job = models.OneToOneField(
@@ -1562,7 +1729,375 @@ class Appointment(models.Model):
     
     class Meta:
         db_table = 'operations_appointment'
-        ordering = ['appointment_date', 'preferred_time']
+        ordering = ['appointment_date', 'appointment_time']
     
     def __str__(self):
         return f"Appointment: {self.customer.display_name} on {self.appointment_date}"
+
+
+class QuickCSSurvey(models.Model):
+    """
+    Quick Customer Satisfaction survey after job completion.
+    Captures 5-question satisfaction survey (1-5 scale).
+    """
+    SUBMITTED_VIA_CHOICES = [
+        ('whatsapp', 'WhatsApp'),
+        ('sms', 'SMS'),
+        ('portal', 'Customer Portal'),
+        ('in_person', 'In Person'),
+    ]
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    job = models.OneToOneField(
+        JobCard,
+        on_delete=models.CASCADE,
+        related_name='cs_survey'
+    )
+    
+    # Survey Questions (1-5 scale)
+    q1_advisor_satisfaction = models.PositiveIntegerField(
+        default=5,
+        help_text='How satisfied are you with your service advisor? (1-5)'
+    )
+    q2_requests_completed = models.PositiveIntegerField(
+        default=5,
+        help_text='Were all your requests completed? (1-5)'
+    )
+    q3_wait_time_acceptable = models.PositiveIntegerField(
+        default=5,
+        help_text='Was the wait time acceptable? (1-5)'
+    )
+    q4_promise_time_met = models.PositiveIntegerField(
+        default=5,
+        help_text='Was the promised time met? (1-5)'
+    )
+    q5_explanation_clear = models.PositiveIntegerField(
+        default=5,
+        help_text='Was the explanation of work clear? (1-5)'
+    )
+    
+    # Overall feedback
+    customer_comment = models.TextField(blank=True)
+    
+    # Meta info
+    submitted_via = models.CharField(
+        max_length=20,
+        choices=SUBMITTED_VIA_CHOICES,
+        default='portal'
+    )
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    
+    # Audit
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        db_table = 'operations_quick_cs_survey'
+        verbose_name = 'CS Survey'
+        verbose_name_plural = 'CS Surveys'
+        ordering = ['-submitted_at']
+    
+    def __str__(self):
+        return f"Survey - {self.job.job_number}: Score {self.overall_score()}/5"
+    
+    def overall_score(self):
+        """Calculate average satisfaction score."""
+        total = (
+            self.q1_advisor_satisfaction +
+            self.q2_requests_completed +
+            self.q3_wait_time_acceptable +
+            self.q4_promise_time_met +
+            self.q5_explanation_clear
+        )
+        return round(total / 5, 2)
+    
+    def is_satisfied(self):
+        """Check if customer is satisfied (score >= 4.0)."""
+        return self.overall_score() >= 4.0
+
+
+# =============================================================================
+# PRODUCTION GROUPS & OBJECTIVES (Large/Enterprise Tiers)
+# =============================================================================
+
+class ProductionGroup(models.Model):
+    """
+    Production groups for Large/Enterprise tier workshops.
+    Supports lateral groups, simple groups, team groups, and super groups.
+    """
+    GROUP_TYPE_CHOICES = [
+        ('lateral', 'Lateral Support Group'),
+        ('simple', 'Simple Support Group'),
+        ('team', 'Production Team'),
+        ('super_simple', 'Super Group - Simple'),
+        ('super_lateral', 'Super Group - Lateral'),
+        ('super_team', 'Super Group - Team'),
+    ]
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=100)
+    code = models.CharField(max_length=20, blank=True)
+    description = models.TextField(blank=True)
+    
+    group_type = models.CharField(
+        max_length=20,
+        choices=GROUP_TYPE_CHOICES,
+        default='lateral'
+    )
+    
+    # Leadership
+    group_leader = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='led_groups',
+        help_text='Productive technician who also dispatches (max 5 techs)'
+    )
+    lead_technician = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='lead_tech_groups',
+        help_text='Backup for group leader'
+    )
+    production_unit_leader = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='pul_groups',
+        help_text='For Super Groups - handles dispatch and QC'
+    )
+    
+    # For Super Groups
+    senior_advisor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='senior_advisor_groups',
+        help_text='Sales leadership, customer escalations'
+    )
+    junior_advisor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='junior_advisor_groups',
+        help_text='Day-to-day customer handling'
+    )
+    
+    # Physical Assignment
+    assigned_bays = models.ManyToManyField(
+        Bay,
+        blank=True,
+        related_name='production_groups'
+    )
+    
+    # Settings
+    max_technicians = models.PositiveIntegerField(default=5)
+    is_active = models.BooleanField(default=True)
+    
+    # Timestamps
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        db_table = 'operations_production_group'
+        ordering = ['name']
+        verbose_name = 'Production Group'
+        verbose_name_plural = 'Production Groups'
+    
+    def __str__(self):
+        return f"{self.name} ({self.get_group_type_display()})"
+    
+    def get_member_count(self):
+        """Get current number of active members."""
+        return self.memberships.filter(is_active=True).count()
+    
+    def can_add_member(self):
+        """Check if group can accept more members."""
+        return self.get_member_count() < self.max_technicians
+
+
+class GroupMembership(models.Model):
+    """
+    Technician membership in a production group.
+    """
+    ROLE_CHOICES = [
+        ('leader', 'Group Leader'),
+        ('lead_tech', 'Lead Technician'),
+        ('technician', 'Technician'),
+        ('apprentice', 'Apprentice'),
+    ]
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    group = models.ForeignKey(
+        ProductionGroup,
+        on_delete=models.CASCADE,
+        related_name='memberships'
+    )
+    technician = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='group_memberships'
+    )
+    
+    role = models.CharField(
+        max_length=20,
+        choices=ROLE_CHOICES,
+        default='technician'
+    )
+    
+    # Pay rates
+    pay_rate = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        help_text='Hourly or per-FRH pay rate'
+    )
+    override_rate = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text='Group leader override rate per FRH flagged by group'
+    )
+    
+    # Membership dates
+    joined_at = models.DateTimeField(auto_now_add=True)
+    left_at = models.DateTimeField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    
+    class Meta:
+        db_table = 'operations_group_membership'
+        ordering = ['-joined_at']
+        unique_together = ['group', 'technician', 'is_active']
+    
+    def __str__(self):
+        return f"{self.technician.get_full_name()} - {self.group.name} ({self.get_role_display()})"
+
+
+class ProductionObjective(models.Model):
+    """
+    Daily/Weekly/Monthly production targets per technician.
+    Used for performance tracking and 3-day call-in alerts.
+    """
+    PERIOD_TYPE_CHOICES = [
+        ('daily', 'Daily'),
+        ('weekly', 'Weekly'),
+        ('monthly', 'Monthly'),
+    ]
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    technician = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='production_objectives'
+    )
+    group = models.ForeignKey(
+        ProductionGroup,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='objectives'
+    )
+    
+    period_type = models.CharField(
+        max_length=10,
+        choices=PERIOD_TYPE_CHOICES,
+        default='daily'
+    )
+    period_date = models.DateField()
+    
+    # Targets
+    target_frh = models.DecimalField(
+        max_digits=6,
+        decimal_places=2,
+        help_text='Target Flat Rate Hours'
+    )
+    target_units = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text='Target number of jobs completed'
+    )
+    target_revenue = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text='Target revenue amount'
+    )
+    
+    # Actuals (updated throughout day)
+    actual_frh = models.DecimalField(
+        max_digits=6,
+        decimal_places=2,
+        default=0
+    )
+    actual_units = models.PositiveIntegerField(default=0)
+    actual_revenue = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=0
+    )
+    
+    # Calculations
+    productivity_percentage = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text='(actual_frh / target_frh) * 100'
+    )
+    is_met = models.BooleanField(default=False)
+    
+    # 3-Day Call-in Tracking
+    consecutive_misses = models.PositiveIntegerField(
+        default=0,
+        help_text='Consecutive days below objective'
+    )
+    call_in_triggered = models.BooleanField(default=False)
+    call_in_date = models.DateField(null=True, blank=True)
+    call_in_notes = models.TextField(blank=True)
+    
+    # Timestamps
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        db_table = 'operations_production_objective'
+        ordering = ['-period_date']
+        unique_together = ['technician', 'period_type', 'period_date']
+        verbose_name = 'Production Objective'
+        verbose_name_plural = 'Production Objectives'
+    
+    def __str__(self):
+        return f"{self.technician.get_full_name()} - {self.period_date} ({self.productivity_percentage}%)"
+    
+    def calculate_productivity(self):
+        """Calculate productivity percentage."""
+        if self.target_frh > 0:
+            self.productivity_percentage = round(
+                (self.actual_frh / self.target_frh) * 100,
+                2
+            )
+            self.is_met = self.productivity_percentage >= 100
+        else:
+            self.productivity_percentage = 0
+            self.is_met = False
+        return self.productivity_percentage
+    
+    def update_actuals(self, frh=None, units=None, revenue=None):
+        """Update actual values and recalculate productivity."""
+        if frh is not None:
+            self.actual_frh += frh
+        if units is not None:
+            self.actual_units += units
+        if revenue is not None:
+            self.actual_revenue += revenue
+        
+        self.calculate_productivity()
+        self.save()
+

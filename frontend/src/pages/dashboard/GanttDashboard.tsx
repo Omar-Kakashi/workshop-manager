@@ -1,14 +1,14 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, DragEvent } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { dashboardService, jobService } from '@/services/api'
 import { Button, Card } from '@/components/ui'
-import type { GanttJob, GanttBay, GanttTechnician } from '@/types'
+import type { GanttDashboardData, PendingJobForAssignment, GanttBayData, GanttTechnicianData } from '@/types'
 
 // Constants
-const HOUR_WIDTH = 60 // pixels per hour
-const ROW_HEIGHT = 50
+const HOUR_WIDTH = 80 // pixels per hour - increased for better visibility
+const ROW_HEIGHT = 60 // increased height
 const START_HOUR = 7 // 7 AM
 const END_HOUR = 19 // 7 PM
 const TOTAL_HOURS = END_HOUR - START_HOUR
@@ -31,44 +31,49 @@ const STATUS_COLORS: Record<string, string> = {
   cancelled: '#6B7280',
 }
 
+const PRIORITY_COLORS: Record<string, string> = {
+  low: '#10B981',
+  medium: '#F59E0B',
+  high: '#F97316',
+  urgent: '#EF4444',
+}
+
 const GanttDashboard = () => {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])
   const [viewMode, setViewMode] = useState<'bays' | 'technicians'>('bays')
-  const [draggedJob, setDraggedJob] = useState<GanttJob | null>(null)
+  const [draggedJob, setDraggedJob] = useState<PendingJobForAssignment | null>(null)
+  const [dropTarget, setDropTarget] = useState<{ id: string; hour: number } | null>(null)
 
   // Fetch Gantt data
-  const { data: ganttData, isLoading } = useQuery({
+  const { data: ganttData, isLoading, refetch } = useQuery<GanttDashboardData>({
     queryKey: ['gantt-data', selectedDate],
-    queryFn: () => dashboardService.getGanttData({ date: selectedDate }),
+    queryFn: () => dashboardService.getGanttData(selectedDate),
   })
 
-  // Fetch unassigned jobs
-  const { data: unassignedJobs } = useQuery({
-    queryKey: ['unassigned-jobs'],
-    queryFn: () => jobService.getAll({ status: 'approved', assigned_bay: '' }),
-  })
-
-  // Assign job mutation
-  const assignMutation = useMutation({
-    mutationFn: ({ jobId, bayId, technicianId, startTime }: { 
+  // Assign job to bay mutation
+  const assignBayMutation = useMutation({
+    mutationFn: ({ jobId, bayId, startTime }: { 
       jobId: string
-      bayId?: string
-      technicianId?: string
+      bayId: string
       startTime: string 
-    }) => {
-      if (bayId) {
-        return jobService.assignBay(jobId, bayId, startTime)
-      }
-      if (technicianId) {
-        return jobService.assignTechnician(jobId, technicianId)
-      }
-      return Promise.reject('No assignment target')
-    },
+    }) => jobService.assignBay(jobId, bayId, startTime),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['gantt-data'] })
-      queryClient.invalidateQueries({ queryKey: ['unassigned-jobs'] })
+      refetch()
+    },
+  })
+
+  // Assign job to technician mutation
+  const assignTechMutation = useMutation({
+    mutationFn: ({ jobId, technicianId }: { 
+      jobId: string
+      technicianId: string
+    }) => jobService.assignTechnician(jobId, technicianId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['gantt-data'] })
+      refetch()
     },
   })
 
@@ -84,45 +89,88 @@ const GanttDashboard = () => {
     return slots
   }, [])
 
-  // Calculate job position on timeline
-  const getJobPosition = (job: GanttJob) => {
-    const start = new Date(job.start_time)
-    const end = new Date(job.end_time)
+  // Calculate assignment position on timeline
+  const getAssignmentPosition = (assignment: { start: string; end: string | null; estimated_hours?: number }) => {
+    const start = new Date(assignment.start)
+    const estimatedHours = assignment.estimated_hours || 2
+    
+    // If no end time, calculate based on estimated hours
+    const endTime = assignment.end 
+      ? new Date(assignment.end)
+      : new Date(start.getTime() + estimatedHours * 60 * 60 * 1000)
     
     const startHour = start.getHours() + start.getMinutes() / 60
-    const endHour = end.getHours() + end.getMinutes() / 60
+    const endHour = endTime.getHours() + endTime.getMinutes() / 60
     
     const left = Math.max(0, (startHour - START_HOUR)) * HOUR_WIDTH
-    const width = Math.min((endHour - startHour) * HOUR_WIDTH, (TOTAL_HOURS - (startHour - START_HOUR)) * HOUR_WIDTH)
+    const width = Math.max((endHour - startHour) * HOUR_WIDTH, 60) // min 60px width
     
-    return { left, width: Math.max(width, 40) }
+    return { left, width }
   }
 
-  // Handle drag start
-  const handleDragStart = (job: GanttJob) => {
+  // Handle drag start from pending jobs
+  const handleDragStart = (e: DragEvent<HTMLDivElement>, job: PendingJobForAssignment) => {
     setDraggedJob(job)
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', job.id)
+  }
+
+  // Handle drag over resource row
+  const handleDragOver = (e: DragEvent<HTMLDivElement>, resourceId: string) => {
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    
+    const rect = e.currentTarget.getBoundingClientRect()
+    const x = e.clientX - rect.left - 192 // 192 = resource name width
+    const hourOffset = Math.max(0, Math.floor(x / HOUR_WIDTH))
+    
+    setDropTarget({ id: resourceId, hour: START_HOUR + hourOffset })
+  }
+
+  // Handle drag leave
+  const handleDragLeave = () => {
+    setDropTarget(null)
   }
 
   // Handle drop on bay/technician
-  const handleDrop = (targetId: string, type: 'bay' | 'technician', hourOffset: number) => {
+  const handleDrop = (e: DragEvent<HTMLDivElement>, targetId: string, type: 'bay' | 'technician') => {
+    e.preventDefault()
     if (!draggedJob) return
+
+    const rect = e.currentTarget.getBoundingClientRect()
+    const x = e.clientX - rect.left - 192
+    const hourOffset = Math.max(0, Math.floor(x / HOUR_WIDTH))
 
     const startTime = new Date(selectedDate)
     startTime.setHours(START_HOUR + hourOffset, 0, 0, 0)
 
-    assignMutation.mutate({
-      jobId: draggedJob.id,
-      bayId: type === 'bay' ? targetId : undefined,
-      technicianId: type === 'technician' ? targetId : undefined,
-      startTime: startTime.toISOString(),
-    })
+    if (type === 'bay') {
+      assignBayMutation.mutate({
+        jobId: draggedJob.id,
+        bayId: targetId,
+        startTime: startTime.toISOString(),
+      })
+    } else {
+      assignTechMutation.mutate({
+        jobId: draggedJob.id,
+        technicianId: targetId,
+      })
+    }
 
     setDraggedJob(null)
+    setDropTarget(null)
   }
 
-  const bays: GanttBay[] = ganttData?.bays || []
-  const technicians: GanttTechnician[] = ganttData?.technicians || []
-  const resources = viewMode === 'bays' ? bays : technicians
+  // Handle drag end
+  const handleDragEnd = () => {
+    setDraggedJob(null)
+    setDropTarget(null)
+  }
+
+  const bays: GanttBayData[] = ganttData?.bays || []
+  const technicians: GanttTechnicianData[] = ganttData?.technicians || []
+  const pendingJobs: PendingJobForAssignment[] = ganttData?.pending_jobs || []
+  const resources: (GanttBayData | GanttTechnicianData)[] = viewMode === 'bays' ? bays : technicians
 
   return (
     <div className="p-6 space-y-6">
@@ -208,83 +256,92 @@ const GanttDashboard = () => {
 
               {/* Resource rows */}
               <div>
-                {resources.map((resource) => (
-                  <div
-                    key={resource.id}
-                    className="flex border-b border-gray-100 hover:bg-gray-50"
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={(e) => {
-                      const rect = e.currentTarget.getBoundingClientRect()
-                      const x = e.clientX - rect.left - 192 // 192 = resource name width
-                      const hourOffset = Math.floor(x / HOUR_WIDTH)
-                      handleDrop(resource.id, viewMode === 'bays' ? 'bay' : 'technician', hourOffset)
-                    }}
-                  >
-                    {/* Resource name */}
-                    <div className="w-48 flex-shrink-0 px-4 py-3 border-r border-gray-200 bg-white">
-                      <div className="font-medium text-gray-900">{resource.name}</div>
-                      {'bay_type_name' in resource && (
-                        <div className="text-xs text-gray-500">{resource.bay_type_name}</div>
-                      )}
-                      {'skill_level' in resource && (
-                        <div className="text-xs text-gray-500">{t(`common.${resource.skill_level}`)}</div>
-                      )}
-                    </div>
-
-                    {/* Timeline */}
+                {resources.map((resource) => {
+                  const isDropping = dropTarget?.id === resource.id
+                  const timeline = resource.timeline || []
+                  
+                  return (
                     <div
-                      className="relative"
-                      style={{
-                        width: TOTAL_HOURS * HOUR_WIDTH,
-                        height: ROW_HEIGHT,
-                      }}
+                      key={resource.id}
+                      className={`flex border-b border-gray-100 transition-colors ${
+                        isDropping ? 'bg-primary-50' : 'hover:bg-gray-50'
+                      }`}
+                      onDragOver={(e) => handleDragOver(e, resource.id)}
+                      onDragLeave={handleDragLeave}
+                      onDrop={(e) => handleDrop(e, resource.id, viewMode === 'bays' ? 'bay' : 'technician')}
                     >
-                      {/* Grid lines */}
-                      {timeSlots.map((slot) => (
-                        <div
-                          key={slot.hour}
-                          className="absolute top-0 bottom-0 border-r border-gray-100"
-                          style={{ left: (slot.hour - START_HOUR) * HOUR_WIDTH }}
-                        />
-                      ))}
+                      {/* Resource name */}
+                      <div className="w-48 flex-shrink-0 px-4 py-3 border-r border-gray-200 bg-white">
+                        <div className="font-medium text-gray-900">{resource.name}</div>
+                        {'type' in resource && (
+                          <div className="text-xs text-gray-500">{(resource as GanttBayData).type}</div>
+                        )}
+                        {'skill_level' in resource && (
+                          <div className="text-xs text-gray-500">{(resource as GanttTechnicianData).skill_level}</div>
+                        )}
+                      </div>
 
-                      {/* Jobs */}
-                      {resource.jobs?.map((job: GanttJob) => {
-                        const { left, width } = getJobPosition(job)
-                        return (
-                          <Link
-                            key={job.id}
-                            to={`/jobs/${job.id}`}
-                            draggable
-                            onDragStart={() => handleDragStart(job)}
-                            className="absolute top-1 bottom-1 rounded-md px-2 py-1 text-xs text-white overflow-hidden cursor-move hover:ring-2 hover:ring-offset-1 hover:ring-primary-400 transition-shadow"
+                      {/* Timeline */}
+                      <div
+                        className="relative"
+                        style={{
+                          width: TOTAL_HOURS * HOUR_WIDTH,
+                          height: ROW_HEIGHT,
+                        }}
+                      >
+                        {/* Grid lines */}
+                        {timeSlots.map((slot) => (
+                          <div
+                            key={slot.hour}
+                            className="absolute top-0 bottom-0 border-r border-gray-100"
+                            style={{ left: (slot.hour - START_HOUR) * HOUR_WIDTH }}
+                          />
+                        ))}
+
+                        {/* Drop indicator */}
+                        {isDropping && dropTarget && (
+                          <div
+                            className="absolute top-1 bottom-1 w-1 bg-primary-500 rounded z-30"
+                            style={{ left: (dropTarget.hour - START_HOUR) * HOUR_WIDTH }}
+                          />
+                        )}
+
+                        {/* Assignments */}
+                        {timeline.map((assignment) => {
+                          const { left, width } = getAssignmentPosition(assignment)
+                          return (
+                            <Link
+                              key={assignment.job_id}
+                              to={`/jobs/${assignment.job_id}`}
+                              className="absolute top-2 bottom-2 rounded-md px-2 py-1 text-xs text-white overflow-hidden cursor-pointer hover:ring-2 hover:ring-offset-1 hover:ring-primary-400 transition-shadow shadow-sm"
+                              style={{
+                                left,
+                                width,
+                                backgroundColor: STATUS_COLORS[assignment.status] || '#6B7280',
+                              }}
+                              title={`${assignment.job_number}\n${assignment.vehicle || ''}\n${assignment.customer || ''}`}
+                            >
+                              <div className="font-medium truncate">{assignment.job_number}</div>
+                              <div className="truncate opacity-90 text-[10px]">{assignment.vehicle}</div>
+                            </Link>
+                          )
+                        })}
+
+                        {/* Current time indicator */}
+                        {selectedDate === new Date().toISOString().split('T')[0] && (
+                          <div
+                            className="absolute top-0 bottom-0 w-0.5 bg-red-500 z-20"
                             style={{
-                              left,
-                              width,
-                              backgroundColor: STATUS_COLORS[job.status] || '#6B7280',
+                              left: (new Date().getHours() + new Date().getMinutes() / 60 - START_HOUR) * HOUR_WIDTH,
                             }}
-                            title={`${job.job_number} - ${job.vehicle_display}\n${job.customer_name}`}
                           >
-                            <div className="font-medium truncate">{job.job_number}</div>
-                            <div className="truncate opacity-90">{job.vehicle_display}</div>
-                          </Link>
-                        )
-                      })}
-
-                      {/* Current time indicator */}
-                      {selectedDate === new Date().toISOString().split('T')[0] && (
-                        <div
-                          className="absolute top-0 bottom-0 w-0.5 bg-red-500 z-20"
-                          style={{
-                            left: (new Date().getHours() + new Date().getMinutes() / 60 - START_HOUR) * HOUR_WIDTH,
-                          }}
-                        >
-                          <div className="absolute -top-1 -left-1 w-2 h-2 bg-red-500 rounded-full" />
-                        </div>
-                      )}
+                            <div className="absolute -top-1 -left-1 w-2 h-2 bg-red-500 rounded-full" />
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
 
                 {resources.length === 0 && (
                   <div className="text-center py-12 text-gray-500">
@@ -297,51 +354,63 @@ const GanttDashboard = () => {
         </Card>
 
         {/* Unassigned Jobs Panel */}
-        <Card className="w-80 flex-shrink-0">
-          <h2 className="text-lg font-semibold mb-4">
+        <Card className="w-80 flex-shrink-0 p-4">
+          <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
             📋 {t('gantt.pendingJobs')}
+            <span className="text-sm font-normal text-gray-500">({pendingJobs.length})</span>
           </h2>
           
           <div className="space-y-3 max-h-[600px] overflow-y-auto">
-            {unassignedJobs?.results?.map((job: GanttJob) => (
+            {pendingJobs.map((job) => (
               <div
                 key={job.id}
                 draggable
-                onDragStart={() => handleDragStart(job)}
-                className="p-3 border border-gray-200 rounded-lg cursor-move hover:border-primary-400 hover:shadow-sm transition-all"
+                onDragStart={(e) => handleDragStart(e, job)}
+                onDragEnd={handleDragEnd}
+                className={`p-3 border rounded-lg cursor-grab active:cursor-grabbing transition-all ${
+                  draggedJob?.id === job.id
+                    ? 'border-primary-400 bg-primary-50 shadow-md opacity-50'
+                    : 'border-gray-200 hover:border-primary-300 hover:shadow-sm'
+                }`}
               >
                 <div className="flex items-start justify-between">
-                  <div>
+                  <div className="flex-1 min-w-0">
                     <div className="font-mono font-medium text-primary-600">
                       {job.job_number}
                     </div>
-                    <div className="text-sm text-gray-900 mt-1">
+                    <div className="text-sm text-gray-900 mt-1 truncate">
                       {job.vehicle_display}
                     </div>
-                    <div className="text-xs text-gray-500">
+                    <div className="text-xs text-gray-500 truncate">
                       {job.customer_name}
                     </div>
                   </div>
-                  <div className="text-right">
+                  <div className="text-right ml-2 flex-shrink-0">
                     <div className="text-xs text-gray-500">
                       {job.estimated_hours ? `${job.estimated_hours}h` : '-'}
                     </div>
-                    {job.priority === 'urgent' && (
-                      <span className="text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded">
-                        🔥
+                    {job.priority && (
+                      <span 
+                        className="inline-block mt-1 text-xs px-1.5 py-0.5 rounded font-medium"
+                        style={{ 
+                          backgroundColor: `${PRIORITY_COLORS[job.priority]}20`,
+                          color: PRIORITY_COLORS[job.priority]
+                        }}
+                      >
+                        {job.priority === 'urgent' ? '🔥' : job.priority}
                       </span>
                     )}
                   </div>
                 </div>
-                {job.customer_request && (
-                  <p className="text-xs text-gray-500 mt-2 line-clamp-2">
-                    {job.customer_request}
+                {job.service_type && (
+                  <p className="text-xs text-gray-600 mt-2 line-clamp-2 bg-gray-50 rounded px-2 py-1">
+                    {job.service_type}
                   </p>
                 )}
               </div>
             ))}
 
-            {(!unassignedJobs?.results || unassignedJobs.results.length === 0) && (
+            {pendingJobs.length === 0 && (
               <div className="text-center py-8 text-gray-500">
                 <div className="text-3xl mb-2">✅</div>
                 {t('gantt.allAssigned')}

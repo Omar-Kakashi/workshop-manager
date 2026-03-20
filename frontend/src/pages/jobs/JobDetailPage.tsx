@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { jobService, quoteService } from '@/services/api'
 import { Button, Card } from '@/components/ui'
-import type { JobCard, Quote, TimeEntry } from '@/types'
+import type { Quote, TimeEntry, JobStatus } from '@/types'
 
 const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
   pending: { bg: 'bg-gray-100', text: 'text-gray-700' },
@@ -46,32 +46,33 @@ const STATUS_TRANSITIONS: Record<string, string[]> = {
 const JobDetailPage = () => {
   const { t } = useTranslation()
   const { id } = useParams<{ id: string }>()
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [showStatusModal, setShowStatusModal] = useState(false)
-  const [isClockingIn, setIsClockingIn] = useState(false)
 
   const { data: job, isLoading, error } = useQuery({
     queryKey: ['job', id],
-    queryFn: () => jobService.getById(id!),
+    queryFn: () => jobService.get(id!),
     enabled: !!id,
   })
 
-  const { data: timeEntries = [] } = useQuery({
-    queryKey: ['job-time-entries', id],
-    queryFn: () => jobService.getTimeEntries(id!),
+  const { data: history } = useQuery({
+    queryKey: ['job-history', id],
+    queryFn: () => jobService.getHistory(id!),
     enabled: !!id,
   })
 
-  const { data: quotes = [] } = useQuery({
+  const { data: quotesData } = useQuery({
     queryKey: ['job-quotes', id],
-    queryFn: () => quoteService.getAll({ job: id }),
+    queryFn: () => quoteService.list({ job: id }),
     enabled: !!id,
   })
+
+  const quotes = quotesData?.results || []
+  const timeEntries = history?.time_entries || []
 
   const updateStatusMutation = useMutation({
     mutationFn: ({ status, notes }: { status: string; notes?: string }) =>
-      jobService.updateStatus(id!, status, notes),
+      jobService.updateStatus(id!, status as JobStatus, notes),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['job', id] })
       setShowStatusModal(false)
@@ -79,17 +80,16 @@ const JobDetailPage = () => {
   })
 
   const clockInMutation = useMutation({
-    mutationFn: () => jobService.clockIn(id!),
+    mutationFn: (technicianId: string) => jobService.clockIn(id!, technicianId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['job-time-entries', id] })
-      setIsClockingIn(false)
+      queryClient.invalidateQueries({ queryKey: ['job-history', id] })
     },
   })
 
   const clockOutMutation = useMutation({
     mutationFn: (entryId: string) => jobService.clockOut(id!, entryId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['job-time-entries', id] })
+      queryClient.invalidateQueries({ queryKey: ['job-history', id] })
     },
   })
 
@@ -112,6 +112,7 @@ const JobDetailPage = () => {
   }
 
   const activeTimeEntry = timeEntries.find((te: TimeEntry) => !te.clock_out)
+  const primaryTechnicianId = job.assigned_technicians?.[0]
   const nextStatuses = STATUS_TRANSITIONS[job.status] || []
 
   return (
@@ -154,8 +155,8 @@ const JobDetailPage = () => {
           ) : (
             <Button
               variant="outline"
-              onClick={() => clockInMutation.mutate()}
-              disabled={clockInMutation.isPending || job.status === 'delivered'}
+              onClick={() => primaryTechnicianId && clockInMutation.mutate(primaryTechnicianId)}
+              disabled={clockInMutation.isPending || job.status === 'delivered' || !primaryTechnicianId}
             >
               ⏱️ {t('jobs.clockIn')}
             </Button>
@@ -234,9 +235,9 @@ const JobDetailPage = () => {
               </Link>
             </div>
 
-            {quotes?.results?.length > 0 ? (
+            {quotes?.length > 0 ? (
               <div className="space-y-3">
-                {quotes.results.map((quote: Quote) => (
+                {quotes.map((quote: Quote) => (
                   <Link key={quote.id} to={`/quotes/${quote.id}`}>
                     <div className="flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:bg-gray-50">
                       <div>
@@ -321,7 +322,7 @@ const JobDetailPage = () => {
               </div>
               <div className="flex justify-between">
                 <dt className="text-gray-500">{t('jobs.bay')}:</dt>
-                <dd className="font-medium">{job.assigned_bay_name || t('common.notAssigned')}</dd>
+                <dd className="font-medium">{job.bay_assignments?.[0]?.bay_name || t('common.notAssigned')}</dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-gray-500">{t('jobs.estimatedHours')}:</dt>

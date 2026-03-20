@@ -42,6 +42,8 @@ THIRD_PARTY_APPS = [
     'drf_spectacular',
     'django_celery_beat',
     'django_celery_results',
+    'channels',
+    'channels_redis',
     'allauth',
     'allauth.account',
     'allauth.socialaccount',
@@ -64,6 +66,7 @@ LOCAL_APPS = [
     'apps.notifications',
     'apps.reports',
     'apps.integrations',
+    'apps.ai',
     'core',
 ]
 
@@ -271,6 +274,22 @@ CELERY_RESULT_SERIALIZER = 'json'
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
 
+# Celery Beat Schedule for periodic tasks
+CELERY_BEAT_SCHEDULE = {
+    'expire-old-quotes': {
+        'task': 'apps.operations.tasks.expire_old_quotes',
+        'schedule': 86400.0,  # Run daily (86400 seconds = 24 hours)
+    },
+    'send-quote-expiry-reminders': {
+        'task': 'apps.operations.tasks.send_quote_expiry_reminders',
+        'schedule': 86400.0,  # Run daily
+    },
+    'cleanup-expired-tokens': {
+        'task': 'apps.operations.tasks.cleanup_expired_approval_tokens',
+        'schedule': 604800.0,  # Run weekly (604800 seconds = 7 days)
+    },
+}
+
 # ===========================================
 # Caching
 # ===========================================
@@ -279,6 +298,20 @@ CACHES = {
         'BACKEND': 'django.core.cache.backends.redis.RedisCache',
         'LOCATION': REDIS_URL,
     }
+}
+
+# ===========================================
+# Django Channels (WebSocket)
+# ===========================================
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels_redis.core.RedisChannelLayer',
+        'CONFIG': {
+            'hosts': [(config('REDIS_HOST', default='redis'), config('REDIS_PORT', default=6379, cast=int))],
+            'capacity': 1500,
+            'expiry': 10,
+        },
+    },
 }
 
 # ===========================================
@@ -291,6 +324,24 @@ CORS_ALLOW_CREDENTIALS = True
 # Default Primary Key
 # ===========================================
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# ===========================================
+# AI Configuration
+# ===========================================
+# AI Provider: 'ollama' (FREE, local), 'openai' (paid, cloud), 'anthropic' (paid, cloud)
+AI_PROVIDER = config('AI_PROVIDER', default='ollama')
+
+# Ollama (FREE - runs locally on your machine)
+OLLAMA_URL = config('OLLAMA_URL', default='http://localhost:11434')
+OLLAMA_MODEL = config('OLLAMA_MODEL', default='llama3.2')
+
+# OpenAI (Paid - requires API key)
+OPENAI_API_KEY = config('OPENAI_API_KEY', default=None)
+OPENAI_MODEL = config('OPENAI_MODEL', default='gpt-4o-mini')
+
+# Anthropic Claude (Paid - requires API key)
+ANTHROPIC_API_KEY = config('ANTHROPIC_API_KEY', default=None)
+ANTHROPIC_MODEL = config('ANTHROPIC_MODEL', default='claude-3-5-sonnet-20241022')
 
 # ===========================================
 # Logging

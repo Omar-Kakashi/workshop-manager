@@ -4,6 +4,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { vehicleService, customerService } from '@/services/api'
 import { Button, Card, Input } from '@/components/ui'
+import type { Customer, Vehicle } from '@/types'
 
 const VehicleFormPage = () => {
   const { t } = useTranslation()
@@ -33,7 +34,7 @@ const VehicleFormPage = () => {
   // Load existing vehicle data if editing
   useQuery({
     queryKey: ['vehicle', id],
-    queryFn: () => vehicleService.getById(id!),
+    queryFn: () => vehicleService.get(id!),
     enabled: isEdit,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     onSuccess: (data: any) => {
@@ -59,15 +60,17 @@ const VehicleFormPage = () => {
   // Load customers for dropdown
   const { data: customersData } = useQuery({
     queryKey: ['customers-list'],
-    queryFn: () => customerService.getAll({ page_size: 1000 }),
+    queryFn: () => customerService.list({ page_size: 1000 }),
   })
 
   const saveMutation = useMutation({
     mutationFn: (data: typeof formData) => {
       const payload = {
         ...data,
-        current_mileage: data.current_mileage ? parseInt(data.current_mileage) : null,
-        customer: data.customer || null,
+        current_mileage: data.current_mileage ? parseInt(data.current_mileage) : undefined,
+        customer: data.customer || undefined,
+        transmission: (data.transmission || undefined) as Vehicle['transmission'] | undefined,
+        fuel_type: (data.fuel_type || undefined) as Vehicle['fuel_type'] | undefined,
       }
       return isEdit
         ? vehicleService.update(id!, payload)
@@ -147,9 +150,9 @@ const VehicleFormPage = () => {
               className="w-full border border-gray-300 rounded-lg px-3 py-2"
             >
               <option value="">{t('common.selectOne')}</option>
-              {customersData?.results?.map((customer: { id: string; full_name: string }) => (
+              {customersData?.results?.map((customer: Customer) => (
                 <option key={customer.id} value={customer.id}>
-                  {customer.full_name}
+                  {customer.display_name}
                 </option>
               ))}
             </select>

@@ -13,10 +13,10 @@ import {
 import { Button, Card } from '../../components/ui'
 import { inspectionService, jobService } from '../../services/api'
 
-type InspectionStatus = 'good' | 'fair' | 'poor' | 'na'
+type InspectionStatus = 'good' | 'fair' | 'poor' | 'critical' | 'not_applicable'
 
 interface InspectionItemResult {
-  item_id: number
+  item_id: string
   item_name: string
   item_name_ar?: string
   status: InspectionStatus | null
@@ -26,7 +26,7 @@ interface InspectionItemResult {
 }
 
 interface InspectionCategory {
-  id: number
+  id: string
   name: string
   name_ar?: string
   items: InspectionItemResult[]
@@ -37,7 +37,8 @@ const statusConfig: Record<InspectionStatus, { color: string; icon: React.Elemen
   good: { color: 'bg-green-100 text-green-700 border-green-300', icon: CheckCircleIcon, label: 'Good' },
   fair: { color: 'bg-yellow-100 text-yellow-700 border-yellow-300', icon: ExclamationTriangleIcon, label: 'Fair' },
   poor: { color: 'bg-red-100 text-red-700 border-red-300', icon: XCircleIcon, label: 'Poor' },
-  na: { color: 'bg-gray-100 text-gray-500 border-gray-300', icon: ArrowPathIcon, label: 'N/A' }
+  critical: { color: 'bg-red-200 text-red-800 border-red-400', icon: ExclamationTriangleIcon, label: 'Critical' },
+  not_applicable: { color: 'bg-gray-100 text-gray-500 border-gray-300', icon: ArrowPathIcon, label: 'N/A' }
 }
 
 export default function InspectionFormPage() {
@@ -55,10 +56,10 @@ export default function InspectionFormPage() {
   const [findings, setFindings] = useState('')
   const [recommendations, setRecommendations] = useState('')
   const [templates, setTemplates] = useState<any[]>([])
-  const [selectedTemplate, setSelectedTemplate] = useState<number | null>(null)
+  const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null)
   const [jobInfo, setJobInfo] = useState<any>(null)
 
-  const fileInputRefs = useRef<{ [key: number]: HTMLInputElement | null }>({})
+  const fileInputRefs = useRef<{ [key: string]: HTMLInputElement | null }>({})
   const isArabic = i18n.language === 'ar'
   const isEditing = !!id
 
@@ -80,10 +81,6 @@ export default function InspectionFormPage() {
         setFindings(inspection.findings || '')
         setRecommendations(inspection.recommendations || '')
         
-        if (inspection.job_card) {
-          setJobInfo(inspection.job_card)
-        }
-
         // Load results into categories
         if (inspection.results) {
           groupResultsIntoCategories(inspection.results)
@@ -91,7 +88,7 @@ export default function InspectionFormPage() {
       } else if (templateId) {
         // Load template structure
         await loadTemplate(templateId)
-        setSelectedTemplate(Number(templateId))
+        setSelectedTemplate(templateId)
       }
 
       // Load job info if provided
@@ -135,40 +132,41 @@ export default function InspectionFormPage() {
 
   function groupResultsIntoCategories(results: any[]) {
     // Group results by category for display
-    const categoryMap = new Map<number, InspectionCategory>()
+    const categoryMap = new Map<string, InspectionCategory>()
     
     results.forEach(result => {
-      const catId = result.inspection_item?.category?.id || 0
+      // Results don't have nested structure - create a default category
+      const catId = 'results'
       if (!categoryMap.has(catId)) {
         categoryMap.set(catId, {
-          id: catId,
-          name: result.inspection_item?.category?.name || 'Other',
-          name_ar: result.inspection_item?.category?.name_ar,
+          id: 'results',
+          name: 'Inspection Results',
+          name_ar: 'نتائج الفحص',
           isOpen: true,
           items: []
         })
       }
       categoryMap.get(catId)!.items.push({
-        item_id: result.inspection_item?.id,
-        item_name: result.inspection_item?.name,
-        item_name_ar: result.inspection_item?.name_ar,
+        item_id: result.id || result.item,
+        item_name: result.item_name || result.name || 'Item',
+        item_name_ar: result.item_name_ar,
         status: result.status,
         notes: result.notes || '',
         photos: [],
-        photoUrls: result.photos?.map((p: any) => p.photo_url) || []
+        photoUrls: result.photos?.map((p: any) => p.image || p.photo_url) || []
       })
     })
 
     setCategories(Array.from(categoryMap.values()))
   }
 
-  function toggleCategory(categoryId: number) {
+  function toggleCategory(categoryId: string) {
     setCategories(cats => cats.map(cat => 
       cat.id === categoryId ? { ...cat, isOpen: !cat.isOpen } : cat
     ))
   }
 
-  function updateItemStatus(categoryId: number, itemId: number, status: InspectionStatus) {
+  function updateItemStatus(categoryId: string, itemId: string, status: InspectionStatus) {
     setCategories(cats => cats.map(cat => {
       if (cat.id !== categoryId) return cat
       return {
@@ -180,7 +178,7 @@ export default function InspectionFormPage() {
     }))
   }
 
-  function updateItemNotes(categoryId: number, itemId: number, notes: string) {
+  function updateItemNotes(categoryId: string, itemId: string, notes: string) {
     setCategories(cats => cats.map(cat => {
       if (cat.id !== categoryId) return cat
       return {
@@ -192,7 +190,7 @@ export default function InspectionFormPage() {
     }))
   }
 
-  function handlePhotoUpload(categoryId: number, itemId: number, files: FileList | null) {
+  function handlePhotoUpload(categoryId: string, itemId: string, files: FileList | null) {
     if (!files) return
     
     setCategories(cats => cats.map(cat => {
@@ -213,7 +211,7 @@ export default function InspectionFormPage() {
     }))
   }
 
-  function removePhoto(categoryId: number, itemId: number, photoIndex: number) {
+  function removePhoto(categoryId: string, itemId: string, photoIndex: number) {
     setCategories(cats => cats.map(cat => {
       if (cat.id !== categoryId) return cat
       return {
@@ -247,7 +245,8 @@ export default function InspectionFormPage() {
     good: 0,
     fair: 0,
     poor: 0,
-    na: 0
+    critical: 0,
+    not_applicable: 0
   }
   categories.forEach(cat => {
     cat.items.forEach(item => {
@@ -261,15 +260,15 @@ export default function InspectionFormPage() {
       const results = categories.flatMap(cat => 
         cat.items.map(item => ({
           inspection_item: item.item_id,
-          status: item.status || 'na',
+          status: item.status || 'not_applicable',
           notes: item.notes
         }))
       )
 
-      const inspectionData = {
-        job_card: jobId ? Number(jobId) : null,
+      const inspectionData: any = {
+        job_card: jobId || undefined,
         inspection_type: inspectionType,
-        template: selectedTemplate,
+        template: selectedTemplate || undefined,
         findings,
         recommendations,
         results
@@ -415,7 +414,7 @@ export default function InspectionFormPage() {
           {/* Quick Actions */}
           <div className="flex items-center gap-2 mt-4">
             <span className="text-sm text-gray-500">{t('inspections.quickSet', 'Quick set all')}:</span>
-            {(['good', 'fair', 'poor', 'na'] as InspectionStatus[]).map(status => {
+            {(['good', 'fair', 'poor', 'critical', 'not_applicable'] as InspectionStatus[]).map(status => {
               const config = statusConfig[status]
               return (
                 <button
@@ -483,7 +482,7 @@ export default function InspectionFormPage() {
                       {isArabic && item.item_name_ar ? item.item_name_ar : item.item_name}
                     </span>
                     <div className="flex items-center gap-2">
-                      {(['good', 'fair', 'poor', 'na'] as InspectionStatus[]).map(status => {
+                      {(['good', 'fair', 'poor', 'critical', 'not_applicable'] as InspectionStatus[]).map(status => {
                         const config = statusConfig[status]
                         const isSelected = item.status === status
                         return (

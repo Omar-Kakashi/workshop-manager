@@ -359,6 +359,9 @@ export interface JobCard {
   assignments?: JobAssignment[]
   bay_assignments?: BayAssignment[]
   quotes?: Quote[]
+  notes?: string
+  assigned_bay_name?: string
+  total_amount?: number
   created_by: string
   created_at: string
   updated_at: string
@@ -480,6 +483,7 @@ export interface Inspection {
   status: 'pending' | 'in_progress' | 'completed'
   inspector?: string
   inspector_name?: string
+  findings?: string
   notes?: string
   overall_condition?: string
   recommendations?: string
@@ -522,6 +526,9 @@ export interface Quote {
   quote_number: string
   job: string
   job_number?: string
+  customer?: string
+  vehicle?: string
+  job_card?: string
   status: QuoteStatus
   revision_number: number
   parent_quote?: string
@@ -533,6 +540,8 @@ export interface Quote {
   discount_type: 'percentage' | 'fixed'
   discount_value: number
   discount_amount: number
+  discount?: number
+  discount_reason?: string
   total: number
   valid_until?: string
   approval_token?: string
@@ -541,6 +550,7 @@ export interface Quote {
   rejection_reason?: string
   customer_notes?: string
   internal_notes?: string
+  notes?: string
   items?: QuoteItem[]
   created_by: string
   created_by_name?: string
@@ -742,6 +752,16 @@ export interface GanttDashboardData {
   bays: GanttBayData[]
   technicians: GanttTechnicianData[]
   pending_jobs: PendingJobForAssignment[]
+  stats?: {
+    active_jobs?: number
+    pending_jobs?: number
+    completed_today?: number
+    average_duration?: number
+    total_jobs?: number
+    in_progress?: number
+    bays_occupied?: number
+    techs_active?: number
+  }
 }
 
 export interface DashboardKPIs {
@@ -778,6 +798,146 @@ export interface DashboardKPIs {
     today: number
     upcoming_week: number
   }
+
+// ============================================================
+// WORKSHOP TIER MANAGEMENT TYPES (Phase 2)
+// ============================================================
+
+export type WorkshopTier = 'micro' | 'small' | 'medium' | 'large' | 'enterprise'
+
+export type OrganizationType = 
+  | 'simple'
+  | 'two_step'
+  | 'lateral_group'
+  | 'simple_group'
+  | 'team'
+  | 'super_group'
+
+export type GroupType =
+  | 'lateral'
+  | 'simple'
+  | 'team'
+  | 'super_simple'
+  | 'super_lateral'
+  | 'super_team'
+
+export type GroupRole = 'leader' | 'lead_tech' | 'technician' | 'apprentice'
+
+export type PeriodType = 'daily' | 'weekly' | 'monthly'
+
+export interface WorkshopProfile {
+  id: string
+  tenant: string
+  workshop_tier: WorkshopTier
+  organization_type: OrganizationType
+  technician_count: number
+  bay_count: number
+  advisor_count: number
+  tier_override: boolean
+  enable_qc_workflow: boolean
+  enable_inspections: boolean
+  enable_appointments: boolean
+  enable_gantt: boolean
+  tier_display: string
+  tier_info?: TierInfo
+  created_at: string
+  updated_at: string
+}
+
+export interface TierInfo {
+  tier: WorkshopTier
+  description: string
+  min_technicians: number
+  max_technicians: number
+  features: string[]
+  enabled_features: Record<string, boolean>
+  upgrade_path?: WorkshopTier
+  downgrade_path?: WorkshopTier
+}
+
+export interface RegionalSettings {
+  id: string
+  tenant: string
+  country_code: string
+  city: string
+  timezone: string
+  currency_code: string
+  vat_rate: number
+  vat_registration?: string
+  work_week_start: number
+  work_week_end: number
+  weekend_days: string[]
+  break_start_time: string
+  break_end_time: string
+  primary_language: 'en' | 'ar'
+  secondary_language?: 'en' | 'ar'
+  rtl_enabled: boolean
+  date_format: string
+  time_format: string
+  bilingual_invoices: boolean
+  qr_codes_on_invoices: boolean
+  amount_in_words_on_invoices: boolean
+  ramadan_mode_enabled: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface ProductionGroup {
+  id: string
+  tenant: string
+  name: string
+  group_type: GroupType
+  description?: string
+  group_leader?: string
+  lead_technician?: string
+  production_unit_leader?: string
+  senior_advisor?: string
+  junior_advisor?: string
+  assigned_bays: string[]
+  max_technicians: number
+  is_active: boolean
+  member_count?: number
+  can_add_member?: boolean
+  members?: GroupMembership[]
+  created_at: string
+  updated_at: string
+}
+
+export interface GroupMembership {
+  id: string
+  group: string
+  technician: string
+  technician_name?: string
+  role: GroupRole
+  pay_rate?: number
+  override_rate?: number
+  joined_at: string
+  left_at?: string
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface ProductionObjective {
+  id: string
+  group: string
+  period_type: PeriodType
+  period_start: string
+  period_end: string
+  target_frh: number
+  target_units: number
+  target_revenue: number
+  actual_frh: number
+  actual_units: number
+  actual_revenue: number
+  productivity_percentage: number
+  is_met: boolean
+  consecutive_misses: number
+  call_in_triggered: boolean
+  call_in_date?: string
+  call_in_notes?: string
+  created_at: string
+  updated_at: string
 }
 
 // ============================================================

@@ -1,0 +1,131 @@
+
+> workshop-manager-frontend@1.0.0 build
+> tsc && vite build
+
+src/components/ai/AIChat.tsx(8,1): error TS6133: 'AIQuery' is declared but its value is never read.
+src/components/ai/AIChat.tsx(30,15): error TS2345: Argument of type 'string' is not assignable to parameter of type 'AIQueryRequest'.
+src/components/ai/AIChat.tsx(143,25): error TS2322: Type '{ children: string; className: string; components: { p: ({ children }: ClassAttributes<HTMLParagraphElement> & HTMLAttributes<HTMLParagraphElement> & ExtraProps) => Element; ul: ({ children }: ClassAttributes<...> & ... 1 more ... & ExtraProps) => Element; ol: ({ children }: ClassAttributes<...> & ... 1 more ... & E...' is not assignable to type 'IntrinsicAttributes & Readonly<Options>'.
+  Property 'className' does not exist on type 'IntrinsicAttributes & Readonly<Options>'.
+src/components/ai/CapacityWidget.tsx(113,27): error TS2339: Property 'available_technicians' does not exist on type 'WorkshopCapacity'.
+src/components/ai/CapacityWidget.tsx(113,62): error TS2339: Property 'total_technicians' does not exist on type 'WorkshopCapacity'.
+src/components/ai/CapacityWidget.tsx(148,69): error TS2339: Property 'active_jobs' does not exist on type 'WorkshopCapacity'.
+src/components/ai/CapacityWidget.tsx(152,68): error TS2339: Property 'overdue_jobs' does not exist on type 'WorkshopCapacity'.
+src/components/ai/PromiseTimeCalculator.tsx(59,9): error TS2353: Object literal may only specify known properties, and 'recommended_promise_time' does not exist in type '{ earliest_start: string; estimated_completion: string; total_duration_hours: number; confidence_level: string; } | ((prevState: { earliest_start: string; estimated_completion: string; total_duration_hours: number; confidence_level: string; } | null) => { ...; } | null)'.
+src/components/gantt/GanttTimeline.tsx(85,35): error TS2304: Cannot find name 'DragStartEvent'.
+src/components/gantt/GanttTimeline.tsx(192,126): error TS2339: Property 'job_number' does not exist on type 'never'.
+src/components/gantt/GanttTimeline.tsx(192,150): error TS2339: Property 'id' does not exist on type 'never'.
+src/components/gantt/GanttTimeline.tsx(197,25): error TS2339: Property 'assignment_id' does not exist on type 'JobAssignment | TechnicianAssignment'.
+  Property 'assignment_id' does not exist on type 'JobAssignment'.
+src/components/gantt/GanttTimeline.tsx(234,75): error TS2554: Expected 1 arguments, but got 2.
+src/components/gantt/GanttTimeline.tsx(264,76): error TS2554: Expected 1 arguments, but got 2.
+src/components/gantt/GanttTimeline.tsx(317,10): error TS2304: Cannot find name 'DragOverlay'.
+src/components/gantt/GanttTimeline.tsx(323,11): error TS2304: Cannot find name 'DragOverlay'.
+src/pages/ai/AIDashboard.tsx(90,73): error TS2339: Property 'high_severity_count' does not exist on type 'AIInsightSummary'.
+src/pages/ai/AIDashboard.tsx(100,76): error TS2339: Property 'medium_severity_count' does not exist on type 'AIInsightSummary'.
+src/pages/ai/AIDashboard.tsx(110,74): error TS2339: Property 'low_severity_count' does not exist on type 'AIInsightSummary'.
+src/pages/ai/AIDashboard.tsx(120,75): error TS2339: Property 'total_insights' does not exist on type 'AIInsightSummary'.
+src/pages/ai/AIDashboard.tsx(140,51): error TS2345: Argument of type '"high" | "low" | "all" | "medium"' is not assignable to parameter of type 'SetStateAction<"all" | "warning" | "info" | "critical">'.
+  Type '"high"' is not assignable to type 'SetStateAction<"all" | "warning" | "info" | "critical">'.
+src/pages/customers/CustomerDetailPage.tsx(285,58): error TS2554: Expected 1-2 arguments, but got 0.
+src/pages/dashboard/GanttDashboard.tsx(7,35): error TS6196: 'PendingJobForAssignment' is declared but never used.
+src/pages/dashboard/GanttDashboard.tsx(46,48): error TS2304: Cannot find name 'PendingJob'.
+src/pages/dashboard/GanttDashboard.tsx(112,63): error TS2304: Cannot find name 'PendingJob'.
+src/pages/dashboard/GanttDashboard.tsx(170,15): error TS2304: Cannot find name 'GanttBayData'.
+src/pages/dashboard/GanttDashboard.tsx(171,22): error TS2304: Cannot find name 'GanttTechData'.
+src/pages/dashboard/GanttDashboard.tsx(172,22): error TS2304: Cannot find name 'PendingJob'.
+src/pages/dashboard/GanttDashboard.tsx(173,21): error TS2304: Cannot find name 'GanttBayData'.
+src/pages/dashboard/GanttDashboard.tsx(173,36): error TS2304: Cannot find name 'GanttTechData'.
+src/pages/dashboard/GanttDashboard.tsx(277,80): error TS2304: Cannot find name 'GanttBayData'.
+src/pages/dashboard/GanttDashboard.tsx(280,80): error TS2304: Cannot find name 'GanttTechData'.
+src/pages/dashboard/GanttDashboard.tsx(310,43): error TS7006: Parameter 'assignment' implicitly has an 'any' type.
+src/pages/dashboard/GanttDashboard.tsx(433,25): error TS2339: Property 'stats' does not exist on type 'GanttDashboardData'.
+src/pages/dashboard/GanttDashboard.tsx(439,25): error TS2339: Property 'stats' does not exist on type 'GanttDashboardData'.
+src/pages/dashboard/GanttDashboard.tsx(445,25): error TS2339: Property 'stats' does not exist on type 'GanttDashboardData'.
+src/pages/dashboard/GanttDashboard.tsx(451,25): error TS2339: Property 'stats' does not exist on type 'GanttDashboardData'.
+src/pages/inspections/InspectionFormPage.tsx(80,32): error TS2339: Property 'findings' does not exist on type 'Inspection'.
+src/pages/inspections/InspectionFormPage.tsx(141,11): error TS2322: Type 'string' is not assignable to type 'number'.
+src/pages/inspections/InspectionFormPage.tsx(277,62): error TS2345: Argument of type '{ job_card: number | null; inspection_type: "pre" | "post" | "qc"; template: number | null; findings: string; recommendations: string; results: { inspection_item: number; status: InspectionStatus; notes: string; }[]; }' is not assignable to parameter of type 'Partial<Inspection>'.
+  Types of property 'template' are incompatible.
+    Type 'number | null' is not assignable to type 'string | undefined'.
+      Type 'null' is not assignable to type 'string | undefined'.
+src/pages/jobs/JobDetailPage.tsx(60,31): error TS2339: Property 'getTimeEntries' does not exist on type '{ list: (filters?: JobFilters | undefined) => Promise<PaginatedResponse<JobCard>>; get: (id: string) => Promise<JobCard>; ... 12 more ...; serviceLines: { ...; }; }'.
+src/pages/jobs/JobDetailPage.tsx(71,9): error TS6133: 'jobTotal' is declared but its value is never read.
+src/pages/jobs/JobDetailPage.tsx(75,36): error TS2345: Argument of type 'string' is not assignable to parameter of type 'JobStatus'.
+src/pages/jobs/JobDetailPage.tsx(83,34): error TS2554: Expected 2-3 arguments, but got 1.
+src/pages/jobs/JobDetailPage.tsx(86,7): error TS2304: Cannot find name 'setIsClockingIn'.
+src/pages/jobs/JobDetailPage.tsx(220,20): error TS2339: Property 'notes' does not exist on type 'JobCard'.
+src/pages/jobs/JobDetailPage.tsx(223,53): error TS2339: Property 'notes' does not exist on type 'JobCard'.
+src/pages/jobs/JobFormPage.tsx(65,32): error TS2345: Argument of type '{ estimated_hours: number | null; current_mileage_in: number | null; assigned_bay: string | null; service_type: string | null; customer: string; vehicle: string; priority: string; ... 5 more ...; requires_inspection: boolean; }' is not assignable to parameter of type 'Partial<JobCard>'.
+  Types of property 'priority' are incompatible.
+    Type 'string' is not assignable to type 'JobPriority | undefined'.
+src/pages/jobs/JobListPage.tsx(53,9): error TS2451: Cannot redeclare block-scoped variable 'navigate'.
+src/pages/jobs/JobListPage.tsx(53,9): error TS6133: 'navigate' is declared but its value is never read.
+src/pages/jobs/JobListPage.tsx(62,7): error TS2322: Type 'string | undefined' is not assignable to type 'JobStatus | undefined'.
+  Type 'string' is not assignable to type 'JobStatus | undefined'.
+src/pages/jobs/JobListPage.tsx(90,9): error TS2451: Cannot redeclare block-scoped variable 'navigate'.
+src/pages/jobs/JobListPage.tsx(256,30): error TS2339: Property 'assigned_bay_name' does not exist on type 'JobCard'.
+src/pages/jobs/JobListPage.tsx(259,34): error TS2339: Property 'assigned_bay_name' does not exist on type 'JobCard'.
+src/pages/jobs/JobListPage.tsx(282,28): error TS2339: Property 'total_amount' does not exist on type 'JobCard'.
+src/pages/jobs/JobListPage.tsx(284,32): error TS2339: Property 'total_amount' does not exist on type 'JobCard'.
+src/pages/quotes/QuoteBuilderPage.tsx(12,24): error TS6133: 'Input' is declared but its value is never read.
+src/pages/quotes/QuoteBuilderPage.tsx(14,15): error TS6196: 'Quote' is declared but never used.
+src/pages/quotes/QuoteBuilderPage.tsx(14,22): error TS6196: 'QuoteItem' is declared but never used.
+src/pages/quotes/QuoteBuilderPage.tsx(65,10): error TS6133: 'selectedCustomer' is declared but its value is never read.
+src/pages/quotes/QuoteBuilderPage.tsx(66,10): error TS6133: 'selectedVehicle' is declared but its value is never read.
+src/pages/quotes/QuoteBuilderPage.tsx(101,29): error TS2339: Property 'customer' does not exist on type 'Quote'.
+src/pages/quotes/QuoteBuilderPage.tsx(102,28): error TS2339: Property 'vehicle' does not exist on type 'Quote'.
+src/pages/quotes/QuoteBuilderPage.tsx(103,28): error TS2339: Property 'job_card' does not exist on type 'Quote'.
+src/pages/quotes/QuoteBuilderPage.tsx(105,24): error TS2339: Property 'notes' does not exist on type 'Quote'.
+src/pages/quotes/QuoteBuilderPage.tsx(107,34): error TS2339: Property 'discount' does not exist on type 'Quote'.
+src/pages/quotes/QuoteBuilderPage.tsx(108,33): error TS2551: Property 'discount_reason' does not exist on type 'Quote'. Did you mean 'discount_amount'?
+src/pages/quotes/QuoteBuilderPage.tsx(122,19): error TS2339: Property 'customer' does not exist on type 'Quote'.
+src/pages/quotes/QuoteBuilderPage.tsx(122,55): error TS2339: Property 'customer' does not exist on type 'Quote'.
+src/pages/quotes/QuoteBuilderPage.tsx(123,19): error TS2339: Property 'vehicle' does not exist on type 'Quote'.
+src/pages/quotes/QuoteBuilderPage.tsx(123,53): error TS2339: Property 'vehicle' does not exist on type 'Quote'.
+src/pages/quotes/QuoteBuilderPage.tsx(124,19): error TS2339: Property 'job_card' does not exist on type 'Quote'.
+src/pages/quotes/QuoteBuilderPage.tsx(124,48): error TS2339: Property 'job_card' does not exist on type 'Quote'.
+src/pages/quotes/QuoteBuilderPage.tsx(130,22): error TS2345: Argument of type 'string' is not assignable to parameter of type 'SetStateAction<number | null>'.
+src/pages/quotes/QuoteBuilderPage.tsx(133,38): error TS2339: Property 'id' does not exist on type 'string'.
+src/pages/quotes/QuoteBuilderPage.tsx(134,31): error TS2345: Argument of type 'string' is not assignable to parameter of type 'SetStateAction<Customer | null>'.
+src/pages/quotes/QuoteBuilderPage.tsx(137,36): error TS2339: Property 'id' does not exist on type 'string'.
+src/pages/quotes/QuoteBuilderPage.tsx(138,30): error TS2345: Argument of type 'string' is not assignable to parameter of type 'SetStateAction<Vehicle | null>'.
+src/pages/quotes/QuoteBuilderPage.tsx(160,42): error TS2367: This comparison appears to be unintentional because the types 'string' and 'number' have no overlap.
+src/pages/quotes/QuoteBuilderPage.tsx(213,53): error TS2345: Argument of type '{ customer: number | null; vehicle: number | null; job_card: number | null; valid_until: string | null; notes: string; tax_rate: number; discount: number; discount_reason: string; items: { ...; }[]; }' is not assignable to parameter of type 'Partial<Quote>'.
+  Types of property 'valid_until' are incompatible.
+    Type 'string | null' is not assignable to type 'string | undefined'.
+      Type 'null' is not assignable to type 'string | undefined'.
+src/pages/quotes/QuoteBuilderPage.tsx(215,48): error TS2345: Argument of type '{ customer: number | null; vehicle: number | null; job_card: number | null; valid_until: string | null; notes: string; tax_rate: number; discount: number; discount_reason: string; items: { ...; }[]; }' is not assignable to parameter of type 'Partial<Quote>'.
+  Types of property 'valid_until' are incompatible.
+    Type 'string | null' is not assignable to type 'string | undefined'.
+      Type 'null' is not assignable to type 'string | undefined'.
+src/pages/quotes/QuoteListPage.tsx(77,13): error TS2339: Property 'customer' does not exist on type 'Quote'.
+src/pages/quotes/QuoteListPage.tsx(78,13): error TS2339: Property 'customer' does not exist on type 'Quote'.
+src/pages/quotes/QuoteListPage.tsx(79,13): error TS2339: Property 'vehicle' does not exist on type 'Quote'.
+src/pages/quotes/QuoteListPage.tsx(176,30): error TS2339: Property 'customer' does not exist on type 'Quote'.
+src/pages/quotes/QuoteListPage.tsx(178,34): error TS2339: Property 'customer' does not exist on type 'Quote'.
+src/pages/quotes/QuoteListPage.tsx(178,62): error TS2339: Property 'customer' does not exist on type 'Quote'.
+src/pages/quotes/QuoteListPage.tsx(185,30): error TS2339: Property 'vehicle' does not exist on type 'Quote'.
+src/pages/quotes/QuoteListPage.tsx(188,36): error TS2339: Property 'vehicle' does not exist on type 'Quote'.
+src/pages/quotes/QuoteListPage.tsx(188,57): error TS2339: Property 'vehicle' does not exist on type 'Quote'.
+src/pages/quotes/QuoteListPage.tsx(190,73): error TS2339: Property 'vehicle' does not exist on type 'Quote'.
+src/pages/quotes/QuoteListPage.tsx(197,30): error TS2339: Property 'job_card' does not exist on type 'Quote'.
+src/pages/quotes/QuoteListPage.tsx(199,46): error TS2339: Property 'job_card' does not exist on type 'Quote'.
+src/pages/quotes/QuoteListPage.tsx(203,34): error TS2339: Property 'job_card' does not exist on type 'Quote'.
+src/pages/vehicles/VehicleDetailPage.tsx(6,24): error TS6133: 'Input' is declared but its value is never read.
+src/pages/vehicles/VehicleDetailPage.tsx(8,41): error TS6196: 'Vehicle' is declared but never used.
+src/pages/vehicles/VehicleDetailPage.tsx(25,35): error TS2339: Property 'getById' does not exist on type '{ list: (filters?: VehicleFilters | undefined) => Promise<PaginatedResponse<Vehicle>>; get: (id: string) => Promise<Vehicle>; ... 8 more ...; documents: { ...; }; }'.
+src/pages/vehicles/VehicleDetailPage.tsx(31,35): error TS2551: Property 'getDamageMarkers' does not exist on type '{ list: (filters?: VehicleFilters | undefined) => Promise<PaginatedResponse<Vehicle>>; get: (id: string) => Promise<Vehicle>; ... 8 more ...; documents: { ...; }; }'. Did you mean 'damageMarkers'?
+src/pages/vehicles/VehicleDetailPage.tsx(43,65): error TS2551: Property 'addDamageMarker' does not exist on type '{ list: (filters?: VehicleFilters | undefined) => Promise<PaginatedResponse<Vehicle>>; get: (id: string) => Promise<Vehicle>; ... 8 more ...; documents: { ...; }; }'. Did you mean 'damageMarkers'?
+src/pages/vehicles/VehicleDetailPage.tsx(65,7): error TS2322: Type 'string' is not assignable to type '"other" | "scratch" | "dent" | "crack" | "rust" | "paint" | "broken" | "missing" | undefined'.
+src/pages/vehicles/VehicleDetailPage.tsx(66,7): error TS2322: Type 'string' is not assignable to type '"minor" | "moderate" | "major" | undefined'.
+src/pages/vehicles/VehicleFormPage.tsx(37,35): error TS2339: Property 'getById' does not exist on type '{ list: (filters?: VehicleFilters | undefined) => Promise<PaginatedResponse<Vehicle>>; get: (id: string) => Promise<Vehicle>; ... 8 more ...; documents: { ...; }; }'.
+src/pages/vehicles/VehicleFormPage.tsx(74,38): error TS2345: Argument of type '{ current_mileage: number | null; customer: string | null; make: string; model: string; year: number; vin: string; license_plate: string; color: string; engine_type: string; transmission: string; fuel_type: string; insurance_company: string; insurance_expiry: string; notes: string; }' is not assignable to parameter of type 'Partial<Vehicle>'.
+  Types of property 'customer' are incompatible.
+    Type 'string | null' is not assignable to type 'string | undefined'.
+      Type 'null' is not assignable to type 'string | undefined'.
+src/pages/vehicles/VehicleFormPage.tsx(75,33): error TS2345: Argument of type '{ current_mileage: number | null; customer: string | null; make: string; model: string; year: number; vin: string; license_plate: string; color: string; engine_type: string; transmission: string; fuel_type: string; insurance_company: string; insurance_expiry: string; notes: string; }' is not assignable to parameter of type 'Partial<Vehicle>'.
+  Types of property 'customer' are incompatible.
+    Type 'string | null' is not assignable to type 'string | undefined'.
+      Type 'null' is not assignable to type 'string | undefined'.
+src/store/authStore.ts(30,11): error TS6133: 'get' is declared but its value is never read.
+src/store/ganttStore.ts(30,55): error TS6133: 'get' is declared but its value is never read.

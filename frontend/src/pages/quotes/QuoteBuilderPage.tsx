@@ -9,9 +9,9 @@ import {
   XCircleIcon,
   DocumentDuplicateIcon
 } from '@heroicons/react/24/outline'
-import { Button, Card, Input } from '../../components/ui'
+import { Button, Card } from '../../components/ui'
 import { quoteService, jobService, customerService, vehicleService } from '../../services/api'
-import type { Quote, QuoteItem, Customer, Vehicle, JobCard } from '../../types'
+import type { Customer, Vehicle, JobCard } from '../../types'
 
 type QuoteItemType = 'labor' | 'part' | 'sublet'
 
@@ -47,9 +47,9 @@ export default function QuoteBuilderPage() {
   // Quote data
   const [quoteNumber, setQuoteNumber] = useState('')
   const [status, setStatus] = useState<string>('draft')
-  const [customerId, setCustomerId] = useState<number | null>(null)
-  const [vehicleId, setVehicleId] = useState<number | null>(null)
-  const [jobCardId, setJobCardId] = useState<number | null>(null)
+  const [customerId, setCustomerId] = useState<string | null>(null)
+  const [vehicleId, setVehicleId] = useState<string | null>(null)
+  const [jobCardId, setJobCardId] = useState<string | null>(null)
   const [validUntil, setValidUntil] = useState('')
   const [notes, setNotes] = useState('')
   const [taxRate, setTaxRate] = useState(5) // Default 5% VAT
@@ -62,8 +62,6 @@ export default function QuoteBuilderPage() {
   // Lookup data
   const [customers, setCustomers] = useState<Customer[]>([])
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
-  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null)
-  const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null)
   const [linkedJob, setLinkedJob] = useState<JobCard | null>(null)
 
   const isEditing = !!id
@@ -91,16 +89,17 @@ export default function QuoteBuilderPage() {
     try {
       // Load customers
       const customersRes = await customerService.list()
-      setCustomers(customersRes.results || [])
+      const customerList = customersRes.results || []
+      setCustomers(customerList)
 
       // If editing, load quote
       if (id) {
         const quote = await quoteService.get(id)
         setQuoteNumber(quote.quote_number)
         setStatus(quote.status)
-        setCustomerId(quote.customer?.id || null)
-        setVehicleId(quote.vehicle?.id || null)
-        setJobCardId(quote.job_card?.id || null)
+        setCustomerId(quote.customer || null)
+        setVehicleId(quote.vehicle || null)
+        setJobCardId(quote.job_card || null)
         setValidUntil(quote.valid_until?.split('T')[0] || '')
         setNotes(quote.notes || '')
         setTaxRate(Number(quote.tax_rate) || 5)
@@ -119,9 +118,11 @@ export default function QuoteBuilderPage() {
           })))
         }
 
-        if (quote.customer) setSelectedCustomer(quote.customer)
-        if (quote.vehicle) setSelectedVehicle(quote.vehicle)
-        if (quote.job_card) setLinkedJob(quote.job_card)
+        // customer/vehicle selection is handled via IDs
+        if (quote.job_card) {
+          const job = await jobService.get(quote.job_card)
+          setLinkedJob(job)
+        }
       }
 
       // If creating from job, load job data
@@ -130,12 +131,10 @@ export default function QuoteBuilderPage() {
         setJobCardId(job.id)
         setLinkedJob(job)
         if (job.customer) {
-          setCustomerId(job.customer.id)
-          setSelectedCustomer(job.customer)
+          setCustomerId(job.customer)
         }
         if (job.vehicle) {
-          setVehicleId(job.vehicle.id)
-          setSelectedVehicle(job.vehicle)
+          setVehicleId(job.vehicle)
         }
       }
     } catch (error) {
@@ -145,20 +144,18 @@ export default function QuoteBuilderPage() {
     }
   }
 
-  async function loadCustomerVehicles(customerId: number) {
+  async function loadCustomerVehicles(customerId: string) {
     try {
-      const res = await vehicleService.list({ customer: String(customerId) })
+      const res = await vehicleService.list({ customer: customerId })
       setVehicles(res.results || [])
     } catch (error) {
       console.error('Failed to load vehicles:', error)
     }
   }
 
-  function handleCustomerChange(customerId: number) {
+  function handleCustomerChange(customerId: string) {
     setCustomerId(customerId)
     setVehicleId(null)
-    const customer = customers.find(c => c.id === customerId)
-    setSelectedCustomer(customer || null)
   }
 
   function handleItemChange(index: number, field: keyof QuoteItemForm, value: any) {
@@ -192,10 +189,10 @@ export default function QuoteBuilderPage() {
     setSaving(true)
     try {
       const quoteData = {
-        customer: customerId,
-        vehicle: vehicleId,
-        job_card: jobCardId,
-        valid_until: validUntil || null,
+        customer: customerId || undefined,
+        vehicle: vehicleId || undefined,
+        job_card: jobCardId || undefined,
+        valid_until: validUntil || undefined,
         notes,
         tax_rate: taxRate,
         discount,
@@ -205,7 +202,7 @@ export default function QuoteBuilderPage() {
           description: item.description,
           quantity: item.quantity,
           unit_price: item.unit_price,
-        }))
+        })) as any
       }
 
       let savedQuote
@@ -336,7 +333,7 @@ export default function QuoteBuilderPage() {
               </label>
               <select
                 value={customerId || ''}
-                onChange={(e) => handleCustomerChange(Number(e.target.value))}
+                onChange={(e) => handleCustomerChange(e.target.value)}
                 className="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                 disabled={!!linkedJob}
               >
@@ -355,7 +352,7 @@ export default function QuoteBuilderPage() {
               </label>
               <select
                 value={vehicleId || ''}
-                onChange={(e) => setVehicleId(Number(e.target.value) || null)}
+                onChange={(e) => setVehicleId(e.target.value || null)}
                 className="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                 disabled={!customerId || !!linkedJob}
               >

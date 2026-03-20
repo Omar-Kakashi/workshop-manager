@@ -13,60 +13,60 @@ export interface CustomerFilters {
 export const customerService = {
   // List customers with filters
   list: async (filters?: CustomerFilters): Promise<PaginatedResponse<Customer>> => {
-    const response = await api.get('/customers/customers/', { params: filters })
+    const response = await api.get('/customers/', { params: filters })
     return response.data
   },
 
   // Get single customer
   get: async (id: string): Promise<Customer> => {
-    const response = await api.get(`/customers/customers/${id}/`)
+    const response = await api.get(`/customers/${id}/`)
     return response.data
   },
 
   // Create customer
   create: async (data: Partial<Customer>): Promise<Customer> => {
-    const response = await api.post('/customers/customers/', data)
+    const response = await api.post('/customers/', data)
     return response.data
   },
 
   // Update customer
   update: async (id: string, data: Partial<Customer>): Promise<Customer> => {
-    const response = await api.patch(`/customers/customers/${id}/`, data)
+    const response = await api.patch(`/customers/${id}/`, data)
     return response.data
   },
 
   // Delete customer
   delete: async (id: string): Promise<void> => {
-    await api.delete(`/customers/customers/${id}/`)
+    await api.delete(`/customers/${id}/`)
   },
 
   // Search customers by phone or name
   search: async (query: string): Promise<Customer[]> => {
-    const response = await api.get('/customers/customers/search/', { params: { q: query } })
+    const response = await api.get('/customers/search/', { params: { q: query } })
     return response.data
   },
 
   // Toggle blacklist status
   toggleBlacklist: async (id: string, reason?: string): Promise<Customer> => {
-    const response = await api.post(`/customers/customers/${id}/toggle_blacklist/`, { reason })
+    const response = await api.post(`/customers/${id}/toggle_blacklist/`, { reason })
     return response.data
   },
 
   // Get customer statistics
   getStats: async (id: string): Promise<{ total_jobs: number; total_spent: number; last_visit?: string }> => {
-    const response = await api.get(`/customers/customers/${id}/stats/`)
+    const response = await api.get(`/customers/${id}/stats/`)
     return response.data
   },
 
   // Notes
   notes: {
     list: async (customerId: string): Promise<CustomerNote[]> => {
-      const response = await api.get(`/customers/customers/${customerId}/notes/`)
+      const response = await api.get(`/customers/${customerId}/notes/`)
       return response.data
     },
 
     create: async (customerId: string, data: Partial<CustomerNote>): Promise<CustomerNote> => {
-      const response = await api.post(`/customers/customers/${customerId}/notes/`, data)
+      const response = await api.post(`/customers/${customerId}/notes/`, data)
       return response.data
     },
 
@@ -88,7 +88,7 @@ export const customerService = {
   // Documents
   documents: {
     list: async (customerId: string): Promise<CustomerDocument[]> => {
-      const response = await api.get(`/customers/customers/${customerId}/documents/`)
+      const response = await api.get(`/customers/${customerId}/documents/`)
       return response.data
     },
 

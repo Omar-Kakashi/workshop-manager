@@ -2,7 +2,7 @@
 Customers Admin - Phase 2
 """
 from django.contrib import admin
-from .models import Customer, CustomerNote, CustomerDocument
+from .models import Customer, CustomerNote, CustomerDocument, CustomerRetentionTracking
 
 
 class CustomerNoteInline(admin.TabularInline):
@@ -76,3 +76,33 @@ class CustomerDocumentAdmin(admin.ModelAdmin):
     list_display = ['customer', 'document_type', 'name', 'expiry_date', 'uploaded_at']
     list_filter = ['document_type']
     search_fields = ['customer__first_name', 'customer__last_name', 'name']
+
+
+@admin.register(CustomerRetentionTracking)
+class CustomerRetentionTrackingAdmin(admin.ModelAdmin):
+    list_display = [
+        'customer', 'last_visit_date', 'visits_last_12_months',
+        'is_active', 'next_service_due', 'created_at'
+    ]
+    list_filter = ['is_active', 'created_at']
+    search_fields = ['customer__first_name', 'customer__last_name', 'customer__email']
+    readonly_fields = ['created_at', 'updated_at']
+    
+    fieldsets = (
+        ('Customer', {
+            'fields': ('customer', 'vehicle')
+        }),
+        ('Metrics', {
+            'fields': ('last_visit_date', 'visits_last_12_months', 'is_active')
+        }),
+        ('Service', {
+            'fields': ('next_service_due',)
+        }),
+        ('Reminders', {
+            'fields': ('reminder_sent_at',)
+        }),
+        ('Audit', {
+            'fields': ('created_at', 'updated_at'),
+            'classes': ('collapse',),
+        }),
+    )

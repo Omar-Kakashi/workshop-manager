@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { jobService, customerService, vehicleService, bayService } from '@/services/api'
+import { jobService, customerService, vehicleService, bayService, serviceTypeService } from '@/services/api'
 import { Button, Card, Input } from '@/components/ui'
-import type { Customer, Vehicle, Bay } from '@/types'
+import type { Customer, Vehicle, Bay, JobPriority } from '@/types'
 
 const JobFormPage = () => {
   const { t } = useTranslation()
@@ -34,23 +34,23 @@ const JobFormPage = () => {
   // Load data for dropdowns
   const { data: customersData } = useQuery({
     queryKey: ['customers-list'],
-    queryFn: () => customerService.getAll({ page_size: 1000 }),
+    queryFn: () => customerService.list({ page_size: 1000 }),
   })
 
   const { data: vehiclesData } = useQuery({
     queryKey: ['vehicles-by-customer', formData.customer],
-    queryFn: () => vehicleService.getAll({ customer: formData.customer, page_size: 1000 }),
+    queryFn: () => vehicleService.list({ customer: formData.customer, page_size: 1000 }),
     enabled: !!formData.customer,
   })
 
   const { data: baysData } = useQuery({
     queryKey: ['bays-available'],
-    queryFn: () => bayService.getAll({ is_active: true }),
+    queryFn: () => bayService.list(),
   })
 
   const { data: serviceTypesData } = useQuery({
     queryKey: ['service-types'],
-    queryFn: () => jobService.getServiceTypes(),
+    queryFn: () => serviceTypeService.list(),
   })
 
   const saveMutation = useMutation({
@@ -59,10 +59,11 @@ const JobFormPage = () => {
         ...data,
         estimated_hours: data.estimated_hours ? parseFloat(data.estimated_hours) : null,
         current_mileage_in: data.current_mileage_in ? parseInt(data.current_mileage_in) : null,
-        assigned_bay: data.assigned_bay || null,
-        service_type: data.service_type || null,
+        assigned_bay: data.assigned_bay || undefined,
+        service_type: data.service_type || undefined,
+        priority: data.priority as JobPriority,
       }
-      return jobService.create(payload)
+      return jobService.create(payload as any)
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['jobs'] })
@@ -123,7 +124,7 @@ const JobFormPage = () => {
                 <option value="">{t('common.selectOne')}</option>
                 {customersData?.results?.map((customer: Customer) => (
                   <option key={customer.id} value={customer.id}>
-                    {customer.full_name} {customer.company_name ? `(${customer.company_name})` : ''}
+                    {customer.display_name} {customer.company_name ? `(${customer.company_name})` : ''}
                   </option>
                 ))}
               </select>

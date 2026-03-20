@@ -9,30 +9,38 @@ import {
   CheckCircleIcon,
   XCircleIcon,
   ClockIcon,
-  PaperAirplaneIcon
+  PaperAirplaneIcon,
+  MagnifyingGlassIcon,
 } from '@heroicons/react/24/outline'
-import { Button, Card, Input } from '../../components/ui'
+import { 
+  Button, 
+  Card, 
+  Input, 
+  PageHeader, 
+  Badge, 
+  Select,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeaderCell,
+  TableCell,
+  TableEmptyState,
+  TableLoadingState,
+} from '../../components/ui'
 import { quoteService } from '../../services/api'
 import type { Quote } from '../../types'
 
-const statusColors: Record<string, string> = {
-  draft: 'bg-gray-100 text-gray-800',
-  sent: 'bg-blue-100 text-blue-800',
-  approved: 'bg-green-100 text-green-800',
-  partially_approved: 'bg-yellow-100 text-yellow-800',
-  rejected: 'bg-red-100 text-red-800',
-  expired: 'bg-orange-100 text-orange-800',
-  revised: 'bg-purple-100 text-purple-800'
-}
+type StatusVariant = 'gray' | 'info' | 'success' | 'warning' | 'danger' | 'purple'
 
-const statusIcons: Record<string, React.ElementType> = {
-  draft: PencilIcon,
-  sent: PaperAirplaneIcon,
-  approved: CheckCircleIcon,
-  partially_approved: CheckCircleIcon,
-  rejected: XCircleIcon,
-  expired: ClockIcon,
-  revised: DocumentArrowDownIcon
+const statusConfig: Record<string, { variant: StatusVariant; icon: React.ElementType }> = {
+  draft: { variant: 'gray', icon: PencilIcon },
+  sent: { variant: 'info', icon: PaperAirplaneIcon },
+  approved: { variant: 'success', icon: CheckCircleIcon },
+  partially_approved: { variant: 'warning', icon: CheckCircleIcon },
+  rejected: { variant: 'danger', icon: XCircleIcon },
+  expired: { variant: 'warning', icon: ClockIcon },
+  revised: { variant: 'purple', icon: DocumentArrowDownIcon },
 }
 
 export default function QuoteListPage() {
@@ -66,166 +74,187 @@ export default function QuoteListPage() {
     const searchLower = search.toLowerCase()
     return (
       quote.quote_number?.toLowerCase().includes(searchLower) ||
-      quote.customer?.first_name?.toLowerCase().includes(searchLower) ||
-      quote.customer?.last_name?.toLowerCase().includes(searchLower) ||
-      quote.vehicle?.license_plate?.toLowerCase().includes(searchLower)
+      quote.customer?.toLowerCase().includes(searchLower) ||
+      quote.vehicle?.toLowerCase().includes(searchLower) ||
+      quote.job_number?.toLowerCase().includes(searchLower)
     )
   })
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-          {t('quotes.title')}
-        </h1>
-        <Button onClick={() => navigate('/quotes/new')}>
-          <PlusIcon className="h-5 w-5 mr-2" />
-          {t('quotes.createQuote')}
-        </Button>
-      </div>
+      <PageHeader
+        title={t('quotes.title')}
+        subtitle={t('quotes.subtitle')}
+        actions={
+          <Button onClick={() => navigate('/quotes/new')}>
+            <PlusIcon className="h-5 w-5 mr-1.5 rtl:ml-1.5 rtl:mr-0" />
+            {t('quotes.createQuote')}
+          </Button>
+        }
+      />
 
       {/* Filters */}
-      <Card>
-        <div className="p-4 flex flex-wrap gap-4">
-          <div className="flex-1 min-w-64">
+      <Card padding="sm">
+        <div className="flex flex-col sm:flex-row gap-4">
+          <div className="flex-1 relative">
+            <MagnifyingGlassIcon className="absolute left-3 rtl:left-auto rtl:right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
             <Input
               placeholder={t('common.search')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              className="pl-10 rtl:pl-3 rtl:pr-10"
             />
           </div>
-          <select
+          <Select
+            options={[
+              { value: '', label: t('quotes.allStatuses') },
+              { value: 'draft', label: t('quotes.status.draft') },
+              { value: 'sent', label: t('quotes.status.sent') },
+              { value: 'approved', label: t('quotes.status.approved') },
+              { value: 'partially_approved', label: t('quotes.status.partiallyApproved') },
+              { value: 'rejected', label: t('quotes.status.rejected') },
+              { value: 'expired', label: t('quotes.status.expired') },
+            ]}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-          >
-            <option value="">{t('quotes.allStatuses')}</option>
-            <option value="draft">{t('quotes.status.draft')}</option>
-            <option value="sent">{t('quotes.status.sent')}</option>
-            <option value="approved">{t('quotes.status.approved')}</option>
-            <option value="partially_approved">{t('quotes.status.partiallyApproved')}</option>
-            <option value="rejected">{t('quotes.status.rejected')}</option>
-            <option value="expired">{t('quotes.status.expired')}</option>
-          </select>
+            className="w-full sm:w-48"
+          />
+          <Button variant="secondary" onClick={() => loadQuotes()}>
+            <MagnifyingGlassIcon className="h-5 w-5 sm:mr-1.5 rtl:sm:ml-1.5 rtl:sm:mr-0" />
+            <span className="hidden sm:inline">{t('common.refresh')}</span>
+          </Button>
         </div>
       </Card>
 
       {/* Quote List */}
-      <Card>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
-                <th className="py-3 px-4 text-left text-sm font-medium text-gray-500">{t('quotes.quoteNumber')}</th>
-                <th className="py-3 px-4 text-left text-sm font-medium text-gray-500">{t('jobs.customer')}</th>
-                <th className="py-3 px-4 text-left text-sm font-medium text-gray-500">{t('jobs.vehicle')}</th>
-                <th className="py-3 px-4 text-left text-sm font-medium text-gray-500">{t('jobs.linkedJob')}</th>
-                <th className="py-3 px-4 text-right text-sm font-medium text-gray-500">{t('quotes.total')}</th>
-                <th className="py-3 px-4 text-center text-sm font-medium text-gray-500">{t('common.status')}</th>
-                <th className="py-3 px-4 text-left text-sm font-medium text-gray-500">{t('quotes.validUntil')}</th>
-                <th className="py-3 px-4 text-center text-sm font-medium text-gray-500">{t('common.actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={8} className="py-8 text-center">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
-                  </td>
-                </tr>
-              ) : filteredQuotes.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="py-8 text-center text-gray-500">
-                    {t('quotes.noQuotes')}
-                  </td>
-                </tr>
-              ) : (
-                filteredQuotes.map(quote => {
-                  const StatusIcon = statusIcons[quote.status] || ClockIcon
-                  return (
-                    <tr 
-                      key={quote.id} 
-                      className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                    >
-                      <td className="py-3 px-4">
+      <Card padding="none">
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>{t('quotes.quoteNumber')}</TableHeaderCell>
+              <TableHeaderCell>{t('jobs.customer')}</TableHeaderCell>
+              <TableHeaderCell>{t('jobs.vehicle')}</TableHeaderCell>
+              <TableHeaderCell>{t('jobs.linkedJob')}</TableHeaderCell>
+              <TableHeaderCell align="right">{t('quotes.total')}</TableHeaderCell>
+              <TableHeaderCell align="center">{t('common.status')}</TableHeaderCell>
+              <TableHeaderCell>{t('quotes.validUntil')}</TableHeaderCell>
+              <TableHeaderCell align="center">{t('common.actions')}</TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {loading ? (
+              <TableLoadingState colSpan={8} rows={5} />
+            ) : filteredQuotes.length === 0 ? (
+              <TableEmptyState 
+                colSpan={8}
+                title={t('quotes.noQuotes')}
+                description={t('quotes.noQuotesDesc')}
+                action={
+                  <Button onClick={() => navigate('/quotes/new')}>
+                    <PlusIcon className="h-5 w-5 mr-1.5" />
+                    {t('quotes.createFirst')}
+                  </Button>
+                }
+              />
+            ) : (
+              filteredQuotes.map(quote => {
+                const config = statusConfig[quote.status] || statusConfig.draft
+                const StatusIcon = config.icon
+                return (
+                  <TableRow 
+                    key={quote.id}
+                    clickable
+                    onClick={() => navigate(`/quotes/${quote.id}`)}
+                  >
+                    <TableCell>
+                      <span className="font-mono font-medium text-primary-600 dark:text-primary-400">
+                        {quote.quote_number}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      {quote.customer ? (
+                        <span className="text-gray-900 dark:text-white">
+                          {quote.customer}
+                        </span>
+                      ) : (
+                        <span className="text-gray-400">-</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {quote.vehicle ? (
+                        <div>
+                          <div className="text-gray-900 dark:text-white">
+                            {quote.vehicle}
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-gray-400">-</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {quote.job_card || quote.job ? (
                         <Link 
-                          to={`/quotes/${quote.id}`}
-                          className="font-medium text-primary-600 hover:text-primary-700"
+                          to={`/jobs/${quote.job_card || quote.job}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="font-mono text-sm text-primary-600 hover:text-primary-700 dark:text-primary-400"
                         >
-                          {quote.quote_number}
+                          {quote.job_number || quote.job_card || quote.job}
                         </Link>
-                      </td>
-                      <td className="py-3 px-4">
-                        {quote.customer ? (
-                          <Link 
-                            to={`/customers/${quote.customer.id}`}
-                            className="hover:text-primary-600"
-                          >
-                            {quote.customer.first_name} {quote.customer.last_name}
-                          </Link>
-                        ) : '-'}
-                      </td>
-                      <td className="py-3 px-4">
-                        {quote.vehicle ? (
-                          <span className="text-sm">
-                            {quote.vehicle.make} {quote.vehicle.model}
-                            <br />
-                            <span className="text-gray-500">{quote.vehicle.license_plate}</span>
-                          </span>
-                        ) : '-'}
-                      </td>
-                      <td className="py-3 px-4">
-                        {quote.job_card ? (
-                          <Link 
-                            to={`/jobs/${quote.job_card.id}`}
-                            className="text-sm text-primary-600 hover:text-primary-700"
-                          >
-                            {quote.job_card.job_number}
-                          </Link>
-                        ) : '-'}
-                      </td>
-                      <td className="py-3 px-4 text-right font-medium">
+                      ) : (
+                        <span className="text-gray-400">-</span>
+                      )}
+                    </TableCell>
+                    <TableCell align="right">
+                      <span className="font-semibold text-gray-900 dark:text-white">
                         {Number(quote.total).toFixed(2)}
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="flex justify-center">
-                          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${statusColors[quote.status]}`}>
-                            <StatusIcon className="h-3.5 w-3.5" />
-                            {t(`quotes.status.${quote.status}`)}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 text-sm">
+                      </span>
+                    </TableCell>
+                    <TableCell align="center">
+                      <Badge variant={config.variant} size="sm">
+                        <StatusIcon className="h-3.5 w-3.5 mr-1" />
+                        {t(`quotes.status.${quote.status}`)}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <span className="text-sm text-gray-600 dark:text-gray-400">
                         {quote.valid_until ? new Date(quote.valid_until).toLocaleDateString() : '-'}
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="flex items-center justify-center gap-2">
-                          <button
-                            onClick={() => navigate(`/quotes/${quote.id}`)}
-                            className="p-1 text-gray-400 hover:text-primary-600"
-                            title={t('common.view')}
+                      </span>
+                    </TableCell>
+                    <TableCell align="center">
+                      <div className="flex items-center justify-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            navigate(`/quotes/${quote.id}`)
+                          }}
+                          title={t('common.view')}
+                        >
+                          <EyeIcon className="h-4 w-4" />
+                        </Button>
+                        {quote.status === 'draft' && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              navigate(`/quotes/${quote.id}/edit`)
+                            }}
+                            title={t('common.edit')}
                           >
-                            <EyeIcon className="h-5 w-5" />
-                          </button>
-                          {quote.status === 'draft' && (
-                            <button
-                              onClick={() => navigate(`/quotes/${quote.id}/edit`)}
-                              className="p-1 text-gray-400 hover:text-primary-600"
-                              title={t('common.edit')}
-                            >
-                              <PencilIcon className="h-5 w-5" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                            <PencilIcon className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )
+              })
+            )}
+          </TableBody>
+        </Table>
       </Card>
     </div>
   )

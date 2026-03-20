@@ -43,7 +43,7 @@ export const useAuthStore = create<AuthState>()(
       }),
       
       login: (user, accessToken, refreshToken) => {
-        console.log('🔑 AuthStore login called:', { user, accessToken: accessToken?.substring(0, 20) + '...', refreshToken: refreshToken?.substring(0, 20) + '...' })
+        console.log('🔑 AuthStore login ACTION called')
         set({
           user,
           accessToken,

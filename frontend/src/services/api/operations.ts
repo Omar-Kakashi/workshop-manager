@@ -88,8 +88,11 @@ export const jobService = {
   },
 
   // Bay assignment
-  assignBay: async (id: string, bayId: string): Promise<BayAssignment> => {
-    const response = await api.post(`/operations/jobs/${id}/assign_bay/`, { bay_id: bayId })
+  assignBay: async (id: string, bayId: string, startTime?: string): Promise<BayAssignment> => {
+    const response = await api.post(`/operations/jobs/${id}/assign_bay/`, { 
+      bay_id: bayId,
+      start_time: startTime 
+    })
     return response.data
   },
 
@@ -397,13 +400,13 @@ export const qcService = {
 
 export const bayService = {
   types: {
-    list: async (): Promise<BayType[]> => {
+    list: async (): Promise<PaginatedResponse<BayType>> => {
       const response = await api.get('/operations/bay-types/')
       return response.data
     },
   },
 
-  list: async (): Promise<Bay[]> => {
+  list: async (): Promise<PaginatedResponse<Bay>> => {
     const response = await api.get('/operations/bays/')
     return response.data
   },
@@ -441,7 +444,7 @@ export const serviceTypeService = {
     },
   },
 
-  list: async (categoryId?: string): Promise<ServiceType[]> => {
+  list: async (categoryId?: string): Promise<PaginatedResponse<ServiceType>> => {
     const response = await api.get('/operations/service-types/', { params: { category: categoryId } })
     return response.data
   },

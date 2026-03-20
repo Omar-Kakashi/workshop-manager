@@ -20,6 +20,10 @@ from .views import (
     TimeEntryViewSet, JobAssignmentViewSet, BayAssignmentViewSet,
     # Appointments
     TimeSlotViewSet, AppointmentViewSet,
+    # Customer Satisfaction
+    QuickCSSurveyViewSet,
+    # Production Groups & Objectives
+    ProductionGroupViewSet, GroupMembershipViewSet, ProductionObjectiveViewSet,
     # Dashboard
     GanttDashboardView, DashboardKPIView,
 )
@@ -57,6 +61,14 @@ router.register(r'bay-assignments', BayAssignmentViewSet, basename='bay-assignme
 # Appointments
 router.register(r'time-slots', TimeSlotViewSet, basename='time-slot')
 router.register(r'appointments', AppointmentViewSet, basename='appointment')
+
+# Customer Satisfaction
+router.register(r'cs-surveys', QuickCSSurveyViewSet, basename='cs-survey')
+
+# Production Groups & Objectives (Large/Enterprise tier)
+router.register(r'production-groups', ProductionGroupViewSet, basename='production-group')
+router.register(r'group-memberships', GroupMembershipViewSet, basename='group-membership')
+router.register(r'production-objectives', ProductionObjectiveViewSet, basename='production-objective')
 
 app_name = 'operations'
 

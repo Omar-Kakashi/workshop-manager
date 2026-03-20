@@ -13,6 +13,7 @@ from .models import (
     JobAssignment, BayAssignment, TimeEntry,
     QCTemplate, QCItem, QCCheck, QCItemResult, DeliveryChecklist,
     TimeSlot, Appointment,
+    QuickCSSurvey,
 )
 
 
@@ -269,3 +270,45 @@ class AppointmentAdmin(admin.ModelAdmin):
     list_filter = ['status', 'appointment_date']
     search_fields = ['customer__first_name', 'customer__last_name', 'vehicle__license_plate']
     date_hierarchy = 'appointment_date'
+
+
+# ============================================================
+# CUSTOMER SATISFACTION
+# ============================================================
+
+@admin.register(QuickCSSurvey)
+class QuickCSSurveyAdmin(admin.ModelAdmin):
+    list_display = [
+        'job', 'overall_score', 'q1_advisor_satisfaction',
+        'q2_requests_completed', 'q3_wait_time_acceptable',
+        'submitted_via', 'submitted_at'
+    ]
+    list_filter = ['submitted_via', 'submitted_at']
+    search_fields = ['job__job_number', 'job__customer__first_name', 'job__customer__last_name']
+    readonly_fields = ['submitted_at', 'created_at', 'updated_at']
+    date_hierarchy = 'submitted_at'
+    
+    fieldsets = (
+        ('Job', {
+            'fields': ('job',)
+        }),
+        ('Survey Responses', {
+            'fields': (
+                'q1_advisor_satisfaction', 'q2_requests_completed',
+                'q3_wait_time_acceptable', 'q4_promise_time_met',
+                'q5_explanation_clear'
+            ),
+            'description': 'Customer responses on 1-5 scale'
+        }),
+        ('Feedback', {
+            'fields': ('customer_comment',)
+        }),
+        ('Meta', {
+            'fields': ('submitted_via', 'submitted_at', 'created_at', 'updated_at'),
+            'classes': ('collapse',)
+        }),
+    )
+    
+    def overall_score(self, obj):
+        return f"{obj.overall_score()}/5.0"
+    overall_score.short_description = 'Overall Score'

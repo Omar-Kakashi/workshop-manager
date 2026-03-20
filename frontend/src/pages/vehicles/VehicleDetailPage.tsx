@@ -3,9 +3,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { vehicleService } from '@/services/api'
-import { Button, Card, Input } from '@/components/ui'
+import { Button, Card } from '@/components/ui'
 import { VehicleDamageMarker } from '@/components/vehicles'
-import type { DamageMarker, DamageView, Vehicle } from '@/types'
+import type { DamageMarker, DamageView } from '@/types'
 
 const VehicleDetailPage = () => {
   const { t } = useTranslation()
@@ -22,13 +22,13 @@ const VehicleDetailPage = () => {
 
   const { data: vehicle, isLoading, error } = useQuery({
     queryKey: ['vehicle', id],
-    queryFn: () => vehicleService.getById(id!),
+    queryFn: () => vehicleService.get(id!),
     enabled: !!id,
   })
 
-  const { data: markers = [] } = useQuery({
-    queryKey: ['vehicle-markers', id],
-    queryFn: () => vehicleService.getDamageMarkers(id!),
+  const { data: damageMarkers = [] } = useQuery({
+    queryKey: ['vehicle-damage-markers', id],
+    queryFn: () => vehicleService.damageMarkers.list(id!),
     enabled: !!id,
   })
 
@@ -40,9 +40,9 @@ const VehicleDetailPage = () => {
   })
 
   const addMarkerMutation = useMutation({
-    mutationFn: (data: Partial<DamageMarker>) => vehicleService.addDamageMarker(id!, data),
+    mutationFn: (data: Partial<DamageMarker>) => vehicleService.damageMarkers.create(id!, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['vehicle-markers', id] })
+      queryClient.invalidateQueries({ queryKey: ['vehicle-damage-markers', id] })
       setShowDamageForm(false)
       setNewMarkerData(null)
     },
@@ -62,8 +62,8 @@ const VehicleDetailPage = () => {
       view: newMarkerData.view,
       x_position: newMarkerData.x,
       y_position: newMarkerData.y,
-      damage_type: formData.get('damage_type') as string,
-      severity: formData.get('severity') as string,
+      damage_type: formData.get('damage_type') as DamageMarker['damage_type'],
+      severity: formData.get('severity') as DamageMarker['severity'],
       description: formData.get('description') as string,
       is_pre_existing: formData.get('is_pre_existing') === 'on',
     })
@@ -172,12 +172,12 @@ const VehicleDetailPage = () => {
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-lg font-semibold">{t('vehicles.damageMarker')}</h2>
             <span className="text-sm text-gray-500">
-              {markers.length} {t('vehicles.markers')}
+              {damageMarkers.length} {t('vehicles.markers')}
             </span>
           </div>
 
           <VehicleDamageMarker
-            markers={markers}
+            markers={damageMarkers}
             onAddMarker={handleAddMarker}
             onSelectMarker={setSelectedMarker}
             selectedMarkerId={selectedMarker?.id}

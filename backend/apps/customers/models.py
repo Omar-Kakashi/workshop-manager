@@ -5,8 +5,10 @@ Customer management including individuals and companies.
 Stored in tenant databases.
 """
 import uuid
+from datetime import datetime, timedelta
 from django.db import models
 from django.conf import settings
+from django.utils import timezone
 
 
 class Customer(models.Model):
@@ -33,6 +35,23 @@ class Customer(models.Model):
     email = models.EmailField(blank=True)
     phone = models.CharField(max_length=20)
     phone_secondary = models.CharField(max_length=20, blank=True)
+    
+    # Gulf Adaptation Fields (regional support)
+    title = models.CharField(
+        max_length=50,
+        blank=True,
+        choices=[
+            ('Mr', 'Mr'),
+            ('Mrs', 'Mrs'),
+            ('Ms', 'Ms'),
+            ('Eng', 'Eng'),
+            ('Dr', 'Dr'),
+            ('Sheikh', 'Sheikh'),
+            ('Hajji', 'Hajji'),
+            ('', 'Other'),
+        ]
+    )
+    father_name = models.CharField(max_length=100, blank=True)  # For Gulf countries ID verification
     
     # Company Information (for company type)
     company_name = models.CharField(max_length=200, blank=True)
@@ -123,6 +142,51 @@ class Customer(models.Model):
         if self.customer_type == 'company' and self.company_name:
             return self.company_name
         return self.full_name
+    
+    def get_total_spent(self):
+        """Calculate total amount spent by customer from approved quotes."""
+        from operations.models import Quote
+        total = 0
+        try:
+            # Sum totals from approved quotes for delivered jobs
+            quotes = Quote.objects.filter(
+                job__customer=self,
+                status__in=['approved', 'partially_approved'],
+                job__status='delivered'
+            )
+            for quote in quotes:
+                total += quote.total
+        except Exception:
+            pass  # Finance module not implemented yet, return 0
+        return total
+    
+    def get_visit_count(self):
+        """Get total number of completed jobs for this customer."""
+        return self.jobs.filter(status='delivered').count()
+    
+    def get_last_visit_date(self):
+        """Get date of last visit (last delivered job)."""
+        last_job = self.jobs.filter(status='delivered').order_by('-work_completed_at').first()
+        return last_job.work_completed_at if last_job else None
+    
+    def get_retention_status(self):
+        """Return retention status: 'active', 'at_risk', or 'inactive'."""
+        last_visit = self.get_last_visit_date()
+        if not last_visit:
+            return 'inactive'
+        
+        months_since_visit = (timezone.now() - last_visit).days / 30
+        if months_since_visit > 12:
+            return 'inactive'
+        elif months_since_visit > 6:
+            return 'at_risk'
+        else:
+            return 'active'
+    
+    @property
+    def is_retention_risk(self):
+        """Check if customer is at risk of churn."""
+        return self.get_retention_status() in ['at_risk', 'inactive']
     
     def save(self, *args, **kwargs):
         """Generate customer number on first save."""
@@ -255,4 +319,77 @@ class CustomerDocument(models.Model):
     
     def __str__(self):
         return f"{self.name} ({self.customer.display_name})"
+
+
+class CustomerRetentionTracking(models.Model):
+    """
+    Track customer retention metrics for marketing and retention campaigns.
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    customer = models.OneToOneField(
+        Customer,
+        on_delete=models.CASCADE,
+        related_name='retention_tracking'
+    )
+    vehicle = models.ForeignKey(
+        'vehicles.Vehicle',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='retention_tracking'
+    )
+    
+    # Tracking metrics
+    last_visit_date = models.DateField(null=True, blank=True)
+    visits_last_12_months = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=False)  # True if visited within 12 months
+    
+    # Service predictions
+    next_service_due = models.DateField(null=True, blank=True)
+    
+    # Reminders
+    reminder_sent_at = models.DateTimeField(null=True, blank=True)
+    
+    # Audit
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        db_table = 'customers_customer_retention_tracking'
+        verbose_name = 'Customer Retention Tracking'
+        verbose_name_plural = 'Customer Retention Tracking'
+    
+    def __str__(self):
+        return f"Retention: {self.customer.display_name} - Status: {self.get_status_display()}"
+    
+    def get_status_display(self):
+        """Get retention status display."""
+        if self.is_active:
+            return 'Active'
+        elif (timezone.now() - (self.last_visit_date or timezone.now())).days < 180:
+            return 'At Risk'
+        return 'Inactive'
+    
+    def update_metrics(self):
+        """Update retention metrics from job history."""
+        from django.utils import timezone
+        now = timezone.now()
+        
+        # Get visit count in last 12 months
+        last_year = now - timedelta(days=365)
+        jobs = self.customer.jobs.filter(
+            status='delivered',
+            work_completed_at__gte=last_year
+        )
+        self.visits_last_12_months = jobs.count()
+        
+        # Get last visit date
+        last_job = self.customer.jobs.filter(status='delivered').order_by('-work_completed_at').first()
+        if last_job:
+            self.last_visit_date = last_job.work_completed_at.date()
+        
+        # Check if active (visited in last 12 months)
+        self.is_active = self.visits_last_12_months > 0
+        
+        self.save()
 

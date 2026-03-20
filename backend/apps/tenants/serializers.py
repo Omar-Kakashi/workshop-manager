@@ -2,7 +2,10 @@
 Tenants Serializers
 """
 from rest_framework import serializers
-from .models import Tenant, SubscriptionPlan, TenantBilling, FeatureFlag
+from .models import (
+    Tenant, SubscriptionPlan, TenantBilling, FeatureFlag,
+    WorkshopProfile, RegionalSettings
+)
 
 
 class SubscriptionPlanSerializer(serializers.ModelSerializer):
@@ -103,3 +106,68 @@ class FeatureFlagSerializer(serializers.ModelSerializer):
             'is_active'
         ]
         read_only_fields = ['id']
+
+
+class WorkshopProfileSerializer(serializers.ModelSerializer):
+    """Serializer for workshop profile and tier management."""
+    
+    tier_display = serializers.CharField(source='get_workshop_tier_display', read_only=True)
+    org_type_display = serializers.CharField(source='get_organization_type_display', read_only=True)
+    can_use_groups = serializers.SerializerMethodField()
+    can_use_gantt = serializers.SerializerMethodField()
+    tier_info = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = WorkshopProfile
+        fields = [
+            'id', 'tenant',
+            'workshop_tier', 'tier_display', 'tier_override',
+            'technician_count', 'bay_count', 'advisor_count',
+            'organization_type', 'org_type_display',
+            'uses_dispatcher', 'uses_foreman', 'uses_group_leaders',
+            'uses_production_objectives', 'uses_team_pay',
+            'enable_qc_workflow', 'enable_inspections',
+            'enable_appointments', 'enable_gantt',
+            'can_use_groups', 'can_use_gantt', 'tier_info',
+            'created_at', 'updated_at'
+        ]
+        read_only_fields = [
+            'id', 'tenant', 'tier_display', 'org_type_display',
+            'can_use_groups', 'can_use_gantt', 'tier_info',
+            'created_at', 'updated_at'
+        ]
+    
+    def get_can_use_groups(self, obj):
+        """Check if tier supports production groups."""
+        return obj.workshop_tier in ['large', 'enterprise']
+    
+    def get_can_use_gantt(self, obj):
+        """Check if tier supports Gantt dashboard."""
+        return obj.workshop_tier in ['medium', 'large', 'enterprise']
+    
+    def get_tier_info(self, obj):
+        """Get detailed tier information."""
+        from core.services import TierService
+        return TierService.get_tier_info(obj.workshop_tier)
+
+
+class RegionalSettingsSerializer(serializers.ModelSerializer):
+    """Serializer for regional settings."""
+    
+    class Meta:
+        model = RegionalSettings
+        fields = [
+            'id', 'tenant',
+            'country_code', 'city', 'timezone',
+            'currency_code', 'vat_rate', 'vat_registration_number', 'vat_registration_date',
+            'work_week_start', 'work_week_end', 'weekend_days',
+            'work_start_time', 'work_end_time', 'break_start_time', 'break_end_time',
+            'primary_language', 'secondary_language', 'rtl_enabled',
+            'date_format', 'time_format', 'show_hijri_date', 'use_arabic_numerals',
+            'available_titles',
+            'invoice_language', 'show_amount_in_words', 'show_qr_code',
+            'ramadan_mode_enabled',
+            'created_at', 'updated_at'
+        ]
+        read_only_fields = ['id', 'tenant', 'created_at', 'updated_at']
+

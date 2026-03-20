@@ -24,6 +24,9 @@ import { JobListPage, JobDetailPage, JobFormPage } from '@/pages/jobs'
 // Dashboard Pages
 import { GanttDashboard } from '@/pages/dashboard'
 
+// AI Pages
+import { AIDashboard, AIAssistant } from '@/pages/ai'
+
 // Quote Pages
 import { QuoteListPage, QuoteBuilderPage } from '@/pages/quotes'
 
@@ -82,7 +85,11 @@ function App() {
         
         {/* Gantt Dashboard */}
         <Route path="/gantt" element={<GanttDashboard />} />
-        
+
+        {/* AI Routes */}
+        <Route path="/ai/dashboard" element={<AIDashboard />} />
+        <Route path="/ai/assistant" element={<AIAssistant />} />
+
         {/* Customer Routes */}
         <Route path="/customers" element={<CustomerListPage />} />
         <Route path="/customers/new" element={<CustomerFormPage />} />

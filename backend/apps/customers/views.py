@@ -7,13 +7,14 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django_filters.rest_framework import DjangoFilterBackend
 
-from .models import Customer, CustomerNote, CustomerDocument
+from .models import Customer, CustomerNote, CustomerDocument, CustomerRetentionTracking
 from .serializers import (
     CustomerListSerializer,
     CustomerDetailSerializer,
     CustomerCreateUpdateSerializer,
     CustomerNoteSerializer,
     CustomerDocumentSerializer,
+    CustomerRetentionTrackingSerializer,
 )
 
 
@@ -120,6 +121,54 @@ class CustomerViewSet(viewsets.ModelViewSet):
             'status': 'success',
             'message': f'Customer {customer.display_name} has been removed from blacklist.'
         })
+    
+    @action(detail=True, methods=['get'])
+    def retention_status(self, request, pk=None):
+        """Get retention status for a single customer."""
+        customer = self.get_object()
+        return Response({
+            'customer_id': str(customer.id),
+            'display_name': customer.display_name,
+            'retention_status': customer.get_retention_status(),
+            'is_retention_risk': customer.is_retention_risk,
+            'visit_count': customer.get_visit_count(),
+            'last_visit_date': customer.get_last_visit_date(),
+            'total_spent': str(customer.get_total_spent()),
+        })
+    
+    @action(detail=False, methods=['get'])
+    def at_risk_customers(self, request):
+        """Get all customers at risk of churn (no visit in 6+ months)."""
+        at_risk = []
+        for customer in self.get_queryset():
+            if customer.is_retention_risk:
+                at_risk.append({
+                    'id': str(customer.id),
+                    'display_name': customer.display_name,
+                    'retention_status': customer.get_retention_status(),
+                    'last_visit_date': customer.get_last_visit_date(),
+                    'visit_count': customer.get_visit_count(),
+                })
+        return Response({
+            'count': len(at_risk),
+            'customers': at_risk
+        })
+    
+    @action(detail=False, methods=['get'])
+    def retention_summary(self, request):
+        """Get retention summary for dashboard."""
+        queryset = self.get_queryset()
+        active_count = sum(1 for c in queryset if c.get_retention_status() == 'active')
+        at_risk_count = sum(1 for c in queryset if c.get_retention_status() == 'at_risk')
+        inactive_count = sum(1 for c in queryset if c.get_retention_status() == 'inactive')
+        
+        return Response({
+            'total_customers': queryset.count(),
+            'active_customers': active_count,
+            'at_risk_customers': at_risk_count,
+            'inactive_customers': inactive_count,
+            'at_risk_percentage': round((at_risk_count / queryset.count() * 100) if queryset.count() > 0 else 0, 2),
+        })
 
 
 class CustomerNoteViewSet(viewsets.ModelViewSet):
@@ -154,3 +203,33 @@ class CustomerDocumentViewSet(viewsets.ModelViewSet):
     
     def perform_create(self, serializer):
         serializer.save(uploaded_by=self.request.user)
+
+
+class CustomerRetentionTrackingViewSet(viewsets.ReadOnlyModelViewSet):
+    """ViewSet for viewing customer retention tracking data."""
+    queryset = CustomerRetentionTracking.objects.all()
+    serializer_class = CustomerRetentionTrackingSerializer
+    permission_classes = [IsAuthenticated]
+    
+    def get_queryset(self):
+        queryset = CustomerRetentionTracking.objects.all()
+        customer_id = self.request.query_params.get('customer')
+        if customer_id:
+            queryset = queryset.filter(customer_id=customer_id)
+        is_active = self.request.query_params.get('is_active')
+        if is_active is not None:
+            queryset = queryset.filter(is_active=is_active.lower() == 'true')
+        return queryset
+    
+    @action(detail=False, methods=['post'])
+    def update_all_metrics(self, request):
+        """Force update all retention metrics (admin function)."""
+        count = 0
+        for tracking in self.get_queryset():
+            tracking.update_metrics()
+            count += 1
+        return Response({
+            'status': 'success',
+            'updated_count': count,
+            'message': f'Updated retention metrics for {count} customers.'
+        })

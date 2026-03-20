@@ -1,11 +1,7 @@
-import { Fragment } from 'react'
-import { Dialog, Transition } from '@headlessui/react'
-import { XMarkIcon } from '@heroicons/react/24/outline'
 import { 
-  HomeIcon, 
+  HomeIcon,
   UsersIcon, 
   TruckIcon,
-  WrenchScrewdriverIcon,
   CubeIcon,
   BanknotesIcon,
   UserGroupIcon,
@@ -18,11 +14,6 @@ import {
 import { NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import clsx from 'clsx'
-
-interface SidebarProps {
-  isOpen: boolean
-  onClose: () => void
-}
 
 const navigation = [
   { name: 'nav.dashboard', href: '/dashboard', icon: HomeIcon },
@@ -38,19 +29,24 @@ const navigation = [
   { name: 'nav.settings', href: '/settings', icon: Cog6ToothIcon },
 ]
 
-export default function Sidebar({ isOpen, onClose }: SidebarProps) {
+export default function Sidebar() {
   const { t } = useTranslation()
 
-  const SidebarContent = () => (
-    <div className="flex grow flex-col gap-y-5 overflow-y-auto bg-white dark:bg-gray-800 px-6 pb-4 border-r border-gray-200 dark:border-gray-700">
+  return (
+    <div className="flex grow flex-col gap-y-5 overflow-y-auto bg-white dark:bg-gray-800 px-5 pb-4 border-r border-gray-200 dark:border-gray-700 h-full">
       {/* Logo */}
       <div className="flex h-16 shrink-0 items-center">
-        <div className="h-10 w-10 rounded-lg bg-primary-600 flex items-center justify-center">
+        <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary-600 to-primary-500 flex items-center justify-center shadow-lg shadow-primary-500/30">
           <span className="text-white text-lg font-bold">WM</span>
         </div>
-        <span className="ml-3 text-xl font-semibold text-gray-900 dark:text-white">
-          {t('app.name', 'Workshop Manager')}
-        </span>
+        <div className="ml-3 rtl:mr-3 rtl:ml-0">
+          <span className="text-lg font-bold text-gray-900 dark:text-white">
+            Workshop
+          </span>
+          <span className="text-lg font-normal text-gray-500 dark:text-gray-400 ml-1">
+            Manager
+          </span>
+        </div>
       </div>
 
       {/* Navigation */}
@@ -62,79 +58,37 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 to={item.href}
                 className={({ isActive }) =>
                   clsx(
-                    'group flex gap-x-3 rounded-md p-2 text-sm font-medium leading-6 transition-colors',
+                    'group flex gap-x-3 rounded-lg px-3 py-2.5 text-sm font-medium leading-6 transition-all duration-200',
                     isActive
-                      ? 'bg-primary-50 text-primary-600 dark:bg-primary-900/20 dark:text-primary-400'
-                      : 'text-gray-700 hover:text-primary-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-700'
+                      ? 'bg-primary-50 text-primary-700 dark:bg-primary-900/20 dark:text-primary-400 shadow-sm'
+                      : 'text-gray-600 hover:text-primary-600 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-700/50 dark:hover:text-gray-200'
                   )
                 }
-                onClick={onClose}
               >
-                <item.icon className="h-6 w-6 shrink-0" aria-hidden="true" />
+                <item.icon 
+                  className={clsx(
+                    'h-5 w-5 shrink-0 transition-colors'
+                  )} 
+                  aria-hidden="true" 
+                />
                 {t(item.name)}
               </NavLink>
             </li>
           ))}
         </ul>
+
+        {/* Bottom section */}
+        <div className="mt-auto pt-4 border-t border-gray-200 dark:border-gray-700">
+          <div className="rounded-lg bg-gradient-to-br from-primary-50 to-blue-50 dark:from-primary-900/20 dark:to-blue-900/20 p-4">
+            <p className="text-xs font-medium text-primary-700 dark:text-primary-400">
+              Workshop Manager Pro
+            </p>
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              v2.0.0 — Phase 2
+            </p>
+          </div>
+        </div>
       </nav>
     </div>
-  )
-
-  return (
-    <>
-      {/* Mobile sidebar */}
-      <Transition.Root show={isOpen} as={Fragment}>
-        <Dialog as="div" className="relative z-50 lg:hidden" onClose={onClose}>
-          <Transition.Child
-            as={Fragment}
-            enter="transition-opacity ease-linear duration-300"
-            enterFrom="opacity-0"
-            enterTo="opacity-100"
-            leave="transition-opacity ease-linear duration-300"
-            leaveFrom="opacity-100"
-            leaveTo="opacity-0"
-          >
-            <div className="fixed inset-0 bg-gray-900/80" />
-          </Transition.Child>
-
-          <div className="fixed inset-0 flex">
-            <Transition.Child
-              as={Fragment}
-              enter="transition ease-in-out duration-300 transform"
-              enterFrom="-translate-x-full rtl:translate-x-full"
-              enterTo="translate-x-0"
-              leave="transition ease-in-out duration-300 transform"
-              leaveFrom="translate-x-0"
-              leaveTo="-translate-x-full rtl:translate-x-full"
-            >
-              <Dialog.Panel className="relative mr-16 rtl:ml-16 rtl:mr-0 flex w-full max-w-xs flex-1">
-                <Transition.Child
-                  as={Fragment}
-                  enter="ease-in-out duration-300"
-                  enterFrom="opacity-0"
-                  enterTo="opacity-100"
-                  leave="ease-in-out duration-300"
-                  leaveFrom="opacity-100"
-                  leaveTo="opacity-0"
-                >
-                  <div className="absolute left-full rtl:left-auto rtl:right-full top-0 flex w-16 justify-center pt-5">
-                    <button type="button" className="-m-2.5 p-2.5" onClick={onClose}>
-                      <span className="sr-only">Close sidebar</span>
-                      <XMarkIcon className="h-6 w-6 text-white" aria-hidden="true" />
-                    </button>
-                  </div>
-                </Transition.Child>
-                <SidebarContent />
-              </Dialog.Panel>
-            </Transition.Child>
-          </div>
-        </Dialog>
-      </Transition.Root>
-
-      {/* Desktop sidebar */}
-      <div className="hidden lg:flex lg:flex-col lg:w-72 lg:h-full">
-        <SidebarContent />
-      </div>
-    </>
   )
 }

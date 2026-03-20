@@ -13,7 +13,8 @@ from .models import (
     Quote, QuoteItem, QuoteApprovalLog,
     JobAssignment, BayAssignment, TimeEntry,
     QCTemplate, QCItem, QCCheck, QCItemResult, DeliveryChecklist,
-    TimeSlot, Appointment,
+    TimeSlot, Appointment, QuickCSSurvey,
+    ProductionGroup, GroupMembership, ProductionObjective,
 )
 
 
@@ -275,6 +276,7 @@ class JobCardCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = JobCard
         fields = [
+            'id',
             'customer', 'vehicle',
             'priority', 'service_type',
             'customer_request', 'diagnosis', 'internal_notes',
@@ -286,6 +288,7 @@ class JobCardCreateSerializer(serializers.ModelSerializer):
             'is_warranty_work', 'warranty_reference',
             'is_insurance_claim', 'insurance_company', 'insurance_claim_number',
         ]
+        read_only_fields = ['id']
     
     def create(self, validated_data):
         validated_data['created_by'] = self.context['request'].user
@@ -409,7 +412,8 @@ class InspectionCreateSerializer(serializers.ModelSerializer):
 # ============================================================
 
 class QuoteItemSerializer(serializers.ModelSerializer):
-    part_name = serializers.CharField(source='part.name', read_only=True)
+    part = serializers.UUIDField(source='part_id', required=False, allow_null=True)
+    part_name = serializers.CharField(source='part_name', read_only=True)
     line_total = serializers.SerializerMethodField()
     
     class Meta:
@@ -507,11 +511,13 @@ class QuoteCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Quote
         fields = [
+            'id',
             'job', 'is_supplementary', 'parent_quote',
             'tax_rate', 'discount_type', 'discount_value',
             'valid_until', 'internal_notes', 'customer_notes',
             'items'
         ]
+        read_only_fields = ['id']
     
     def create(self, validated_data):
         items_data = validated_data.pop('items', [])
@@ -747,3 +753,131 @@ class GanttDataSerializer(serializers.Serializer):
     technicians = GanttTechnicianSerializer(many=True)
     pending_jobs = GanttJobSerializer(many=True)
     active_jobs = GanttJobSerializer(many=True)
+
+
+# ============================================================
+# CUSTOMER SATISFACTION SURVEY
+# ============================================================
+
+class QuickCSSurveySerializer(serializers.ModelSerializer):
+    """Serializer for customer satisfaction surveys."""
+    job_number = serializers.CharField(source='job.job_number', read_only=True)
+    customer_name = serializers.CharField(source='job.customer.display_name', read_only=True)
+    overall_score = serializers.SerializerMethodField()
+    is_satisfied = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = QuickCSSurvey
+        fields = [
+            'id', 'job', 'job_number', 'customer_name',
+            'q1_advisor_satisfaction', 'q2_requests_completed',
+            'q3_wait_time_acceptable', 'q4_promise_time_met',
+            'q5_explanation_clear', 'customer_comment',
+            'submitted_via', 'submitted_at',
+            'overall_score', 'is_satisfied',
+            'created_at', 'updated_at'
+        ]
+        read_only_fields = ['id', 'submitted_at', 'created_at', 'updated_at', 'job_number', 'customer_name']
+    
+    def get_overall_score(self, obj):
+        return obj.overall_score()
+    
+    def get_is_satisfied(self, obj):
+        return obj.is_satisfied()
+
+
+# ============================================================
+# PRODUCTION GROUPS & OBJECTIVES (Large/Enterprise Tiers)
+# ============================================================
+
+class GroupMembershipSerializer(serializers.ModelSerializer):
+    """Serializer for group membership."""
+    technician_name = serializers.CharField(source='technician.get_full_name', read_only=True)
+    role_display = serializers.CharField(source='get_role_display', read_only=True)
+    
+    class Meta:
+        model = GroupMembership
+        fields = [
+            'id', 'group', 'technician', 'technician_name',
+            'role', 'role_display',
+            'pay_rate', 'override_rate',
+            'joined_at', 'left_at', 'is_active'
+        ]
+        read_only_fields = ['id', 'joined_at', 'technician_name', 'role_display']
+
+
+class ProductionGroupSerializer(serializers.ModelSerializer):
+    """Serializer for production groups."""
+    group_type_display = serializers.CharField(source='get_group_type_display', read_only=True)
+    group_leader_name = serializers.CharField(source='group_leader.get_full_name', read_only=True, allow_null=True)
+    lead_technician_name = serializers.CharField(source='lead_technician.get_full_name', read_only=True, allow_null=True)
+    member_count = serializers.SerializerMethodField()
+    can_add_member = serializers.SerializerMethodField()
+    members = GroupMembershipSerializer(source='memberships', many=True, read_only=True)
+    assigned_bay_names = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = ProductionGroup
+        fields = [
+            'id', 'name', 'code', 'description',
+            'group_type', 'group_type_display',
+            'group_leader', 'group_leader_name',
+            'lead_technician', 'lead_technician_name',
+            'production_unit_leader', 'senior_advisor', 'junior_advisor',
+            'assigned_bays', 'assigned_bay_names',
+            'max_technicians', 'member_count', 'can_add_member',
+            'is_active', 'members',
+            'created_at', 'updated_at'
+        ]
+        read_only_fields = [
+            'id', 'group_type_display', 'group_leader_name', 'lead_technician_name',
+            'member_count', 'can_add_member', 'members', 'assigned_bay_names',
+            'created_at', 'updated_at'
+        ]
+    
+    def get_member_count(self, obj):
+        return obj.get_member_count()
+    
+    def get_can_add_member(self, obj):
+        return obj.can_add_member()
+    
+    def get_assigned_bay_names(self, obj):
+        return [bay.name for bay in obj.assigned_bays.all()]
+
+
+class ProductionObjectiveSerializer(serializers.ModelSerializer):
+    """Serializer for production objectives."""
+    technician_name = serializers.CharField(source='technician.get_full_name', read_only=True)
+    group_name = serializers.CharField(source='group.name', read_only=True, allow_null=True)
+    period_type_display = serializers.CharField(source='get_period_type_display', read_only=True)
+    productivity_status = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = ProductionObjective
+        fields = [
+            'id', 'technician', 'technician_name', 'group', 'group_name',
+            'period_type', 'period_type_display', 'period_date',
+            'target_frh', 'target_units', 'target_revenue',
+            'actual_frh', 'actual_units', 'actual_revenue',
+            'productivity_percentage', 'is_met', 'productivity_status',
+            'consecutive_misses', 'call_in_triggered', 'call_in_date', 'call_in_notes',
+            'created_at', 'updated_at'
+        ]
+        read_only_fields = [
+            'id', 'technician_name', 'group_name', 'period_type_display',
+            'productivity_percentage', 'is_met', 'productivity_status',
+            'created_at', 'updated_at'
+        ]
+    
+    def get_productivity_status(self, obj):
+        """Get status indicator based on productivity."""
+        if obj.productivity_percentage is None:
+            return 'pending'
+        elif obj.productivity_percentage >= 100:
+            return 'met'
+        elif obj.productivity_percentage >= 75:
+            return 'on_track'
+        elif obj.productivity_percentage >= 50:
+            return 'at_risk'
+        else:
+            return 'behind'
